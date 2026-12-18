@@ -284,8 +284,8 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 /* Independent cumulative comparison, with the same neutral controls as Splits. */
 .delta-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .delta-controls select{min-height:34px;max-width:min(235px,65vw);padding:4px 11px}
-#invert-graph{border:0;background:transparent;padding-inline:0;color:var(--ink)}
-#invert-graph:hover .switch-track{box-shadow:0 0 0 1px var(--accent)}
+#invert-graph,#invert-timeloss{border:0;background:transparent;padding-inline:0;color:var(--ink)}
+#invert-graph:hover .switch-track,#invert-timeloss:hover .switch-track{box-shadow:0 0 0 1px var(--accent)}
 #delta-chart{margin:0 var(--chart-end) 10px var(--chart-start);min-width:0}
 #delta-chart svg{display:block;width:100%;height:auto;overflow:visible}
 #delta-chart text{font-family:inherit;fill:var(--soft);font-size:11px;font-variant-numeric:tabular-nums}
@@ -380,3 +380,27 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 .delta-point.delta-gold{fill:var(--gold-dot,var(--gold-chart));stroke:var(--gold-dot-stroke);stroke-width:1.4}
 .delta-point.delta-gold.active,.delta-point.delta-gold:focus-visible{stroke:var(--ink);stroke-width:2}
 :root[data-theme=light] .chart-tooltip .tip-head b.delta-gold{color:var(--gold-chip-ink)}
+
+
+/* Signed running average: translucent area behind opaque bars, crisp line above. */
+:root{--mean-trend:#b7b7b7}
+:root[data-theme=light]{--mean-trend:#626262}
+.timeloss-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px}
+.mean-legend{display:flex;align-items:center;gap:7px;padding:4px 7px;color:var(--soft);font-size:var(--small);margin:0 18px 11px auto;white-space:nowrap;min-height:32px;background:transparent;border:1px solid var(--line);border-radius:999px;cursor:pointer}
+.mean-legend i{width:22px;height:9px;background:color-mix(in srgb,var(--mean-trend) 9%,transparent);border-top:2px dashed var(--mean-trend);border-radius:1px}
+.mean-legend b{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.mean-overlay{position:absolute;top:0;left:0;width:100%;height:var(--height);overflow:visible;pointer-events:none}
+.mean-fill-layer{z-index:0}.mean-line-layer{z-index:2}
+.mean-area{fill:var(--mean-trend);fill-opacity:.09}
+.mean-halo,.mean-trend{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:5 5}
+.mean-halo{stroke:var(--surface);stroke-width:3;stroke-opacity:.55}
+.mean-trend{stroke:var(--mean-trend);stroke-width:1.5}
+.mean-dot{fill:var(--mean-trend);stroke:var(--surface);stroke-width:1.2}
+#graph .bar-cell .bar{z-index:1}
+#graph .bar-cell .bar-value{z-index:3}
+#graph .bar-cell.is-current .plot::before{z-index:2}
+.mean-tip{border-top:1px solid var(--line);padding-top:5px}
+.mean-legend:hover,.mean-legend:focus-visible{border-color:var(--soft);color:var(--ink)}
+.mean-legend[aria-pressed=false] i{opacity:.45;background:none}
+.mean-legend[aria-pressed=false] b{color:var(--soft);text-decoration:line-through}
+@media(max-width:640px){.mean-legend{margin-right:13px}}

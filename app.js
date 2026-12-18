@@ -230,7 +230,10 @@ function el(tag,txt,cls) {
   const x = document.createElement(tag); if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x;
 }
 let run=null, filename="", computed=[];
-let deltaComparison="previous",invertGraph=true,otherFileTarget="against";
+let deltaComparison="previous",invertGraph=true,invertTimeloss=false,otherFileTarget="against";
+let runningMeans=[],showRunningAverage=true;
+Object.assign(copy.en,{runningAverage:"Running average"});
+Object.assign(copy.ru,{runningAverage:"Накопительное среднее"});
 const expanded=new Set();
 const lobby=r=>/^lobby\s*\d*$/i.test(r.name);
 let omit=false;
@@ -526,6 +529,12 @@ function showTip(btn,r,point){
   if(activeTip!==btn||tooltip.hidden){
     const label=deltaText(r);
     tooltip.replaceChildren(chartTooltip(r.name,label+(r.delta===null||label===t("gold")?"":" "+t("seconds")),"colored "+tone(r),r.i,[compare,against,"pb","best","avg"]));
+    const mean=runningMeans[r.i];
+    if(showRunningAverage&&mean!=null){
+      const values=el("dl",undefined,"tip-times mean-tip");
+      values.append(el("dt",t("runningAverage")),el("dd",delta(mean)+" "+t("seconds")));
+      tooltip.firstElementChild.append(values);
+    }
     tooltip.hidden=false;activeTip=btn;highlight();
   }
   const rect=btn.getBoundingClientRect();
@@ -543,12 +552,76 @@ function placeTip(x,y){
 }
 window.addEventListener("scroll",hideTip,{passive:true});
 window.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip();});
+// Average from the beginning of the run; only known map deltas count.
+function runningAverage(rows){
+  let total=0,count=0;
+  return rows.map(r=>{
+    if(r.delta===null)return null;
+    total+=r.delta;count++;
+    return Math.round(total/count);
+  });
+}
+function drawAverage(strip,axis,list,pos){
+  const width=strip.getBoundingClientRect().width,height=axis.getBoundingClientRect().height;
+  if(!width||!height||!list.length)return;
+  const ns="http://www.w3.org/2000/svg";
+  const layer=cls=>{
+    const svg=document.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox",`0 0 ${width} ${height}`);
+    svg.setAttribute("class","mean-overlay "+cls);svg.setAttribute("aria-hidden","true");
+    strip.append(svg);return svg;
+  };
+  const add=(parent,tag,attrs)=>{
+    const n=document.createElementNS(ns,tag);
+    for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+    parent.append(n);
+  };
+  const fill=layer("mean-fill-layer"),line=layer("mean-line-layer");
+  const baseline=height*pos(0)/100;
+  let points=[];
+  const flush=()=>{
+    if(!points.length)return;
+    const d=points.map(([x,y],i)=>(i?"L":"M")+x+" "+y).join(" ");
+    const [firstX]=points[0],[lastX]=points.at(-1);
+    if(points.length>1){
+      add(fill,"path",{d:d+" L"+lastX+" "+baseline+" L"+firstX+" "+baseline+" Z",class:"mean-area"});
+      add(line,"path",{d,class:"mean-halo"});
+      add(line,"path",{d,class:"mean-trend"});
+    }else{
+      add(line,"circle",{cx:firstX,cy:points[0][1],r:3,class:"mean-dot"});
+    }
+    points=[];
+  };
+  list.forEach((r,i)=>{
+    const mean=runningMeans[r.i];
+    if(mean===null){flush();return;}
+    points.push([width*(i+.5)/list.length,height*pos(mean/UNIT)/100]);
+  });
+  flush();
+}
+const meanLegend=$("mean-legend");
+meanLegend.onclick=()=>{
+  showRunningAverage=!showRunningAverage;
+  meanLegend.setAttribute("aria-pressed",String(showRunningAverage));
+  draw();
+};
+const timelossInvertButton=$("invert-timeloss");
+timelossInvertButton.onclick=()=>{
+  invertTimeloss=!invertTimeloss;
+  timelossInvertButton.setAttribute("aria-pressed",String(invertTimeloss));
+  draw();
+};
 function draw(){
   const group=course.value===""?null:run.groups[Number(course.value)];
   const list=group?computed.slice(group.first,group.last+1):computed;
   const graph=$("graph");
-  const scale=deltaScale(list), {min,max}=scale;
-  const pos=v=>9+(max-v)/(max-min)*83;
+  runningMeans=runningAverage(computed);
+  const meanPoints=list.map(r=>({delta:runningMeans[r.i]}));
+  const scale=deltaScale(showRunningAverage?[...list,...meanPoints]:list), {min,max}=scale;
+  const pos=v=>9+(invertTimeloss?(v-min):(max-v))/(max-min)*83;
+  const lastMean=meanPoints.findLast(p=>p.delta!==null)?.delta??null;
+  $("mean-legend").hidden=lastMean===null;
+  $("mean-value").textContent=lastMean===null?"":delta(lastMean)+" "+t("seconds");
   const zero=pos(0);
   const style=getComputedStyle(graph);
   const axisWidth=parseFloat(style.getPropertyValue("--chart-axis"))||56;
@@ -583,7 +656,8 @@ function draw(){
     const plot=el("span",undefined,"plot");
     if(r.delta!==null){
       const end=pos(r.delta/UNIT);
-      const bar=el("span",undefined,"bar"+(r.delta<0?" neg":""));
+      const below=end>zero||(end===zero&&invertTimeloss);
+      const bar=el("span",undefined,"bar"+(below?" neg":""));
       bar.style.setProperty("--y",Math.min(zero,end)+"%");
       bar.style.setProperty("--h",Math.abs(end-zero)+"%");
       if(Math.abs(r.delta)<5000)bar.classList.add("is-zero");
@@ -591,7 +665,7 @@ function draw(){
       if(slot>=20){
         const n=Math.abs(r.delta)/UNIT, digits=slot>=37?2:slot>=26||n<10?1:0;
         const label=against==="best"&&Math.abs(r.delta)<5000?t("gold"):(r.delta<0?"−":"")+n.toFixed(digits);
-        const number=el("span",label,"bar-value"+(r.delta<0?" below":"")+(isGold(r.goldDiff)?" colored":"")+(isGold(r.goldDiff)?" gold-label":""));
+        const number=el("span",label,"bar-value"+(below?" below":"")+(isGold(r.goldDiff)?" colored":"")+(isGold(r.goldDiff)?" gold-label":""));
         number.style.setProperty("--label-y",end+"%");
         if(slot<30)number.style.fontSize="10px";
         plot.append(number);
@@ -615,6 +689,7 @@ function draw(){
     }
    }
    band.append(axis,strip);graph.append(band);
+   if(showRunningAverage)drawAverage(strip,axis,list,pos);
   }
   thresholds(list);highlight();
 }
@@ -675,11 +750,9 @@ const deltaColor=n=>n<0?"delta-ahead":n>0?"delta-behind":"delta-even";
 function renderDeltaGraph(){
   if(!run||$("workspace").hidden)return;
   hideTip();
-  const allPoints=cumulativePoints(run,deltaComparison);
-  const group=course.value===""?null:run.groups[Number(course.value)];
-  const first=group?.first??0,last=group?.last??(allPoints.length-1);
-  const points=allPoints.slice(first,last+1), valid=points.filter(p=>p.delta!==null);
-  const startPoint={i:first-1,delta:first===0?0:allPoints[first-1]?.delta??null};
+  // The course selector filters only Timeloss by map; Delta always shows the whole run.
+  const points=cumulativePoints(run,deltaComparison),valid=points.filter(p=>p.delta!==null);
+  const startPoint={i:-1,delta:0};
   const note=$("delta-note");
   deltaChart.replaceChildren();
   note.classList.toggle("is-empty-graph",!valid.length);
@@ -691,8 +764,8 @@ function renderDeltaGraph(){
   if(right<=left)return;
   const scale=deltaScale([startPoint,...points]),slot=(right-left)/points.length;
   // One slot per visible map, identical to the bar chart's CSS grid.
-  const boundary=i=>left+slot*(i-first);
-  const x=i=>i<first?left:boundary(i)+slot/2;
+  const boundary=i=>left+slot*i;
+  const x=i=>i<0?left:boundary(i)+slot/2;
   // Invert is enabled by default: ahead (negative delta) is above zero.
   // Turning it off places ahead below zero; colors and signed values are unchanged.
   const y=n=>{
@@ -714,7 +787,7 @@ function renderDeltaGraph(){
     add("line",{x1:left,x2:right,y1:yy,y2:yy,class:isZero?"delta-zero":"delta-grid"});
     add("text",{x:left-8,y:yy+4,"text-anchor":"end"},deltaAxisLabel(v));
   }
-  const groups=group?[group]:run.groups;
+  const groups=run.groups;
   const label=(text,cx,available)=>{
     const max=Math.floor(available/6.4);
     if(max<4)return;
@@ -724,13 +797,13 @@ function renderDeltaGraph(){
   if(groups.length){
     for(const g of groups){
       const a=boundary(g.first),b=boundary(g.last+1);
-      if(g.first>first)add("line",{x1:a,x2:a,y1:top,y2:bottom,class:"delta-divider"});
+      if(g.first>0)add("line",{x1:a,x2:a,y1:top,y2:bottom,class:"delta-divider"});
       label(groupName(g),(a+b)/2,b-a-10);
     }
   }else{
     const stride=Math.max(1,Math.ceil(points.length/Math.max(1,Math.floor((right-left)/105))));
     for(let i=0;i<points.length;i+=stride){
-      const end=Math.min(points.length-1,i+stride-1),a=boundary(first+i),b=boundary(first+end+1);
+      const end=Math.min(points.length-1,i+stride-1),a=boundary(i),b=boundary(end+1);
       label(points[end].name,(a+b)/2,b-a-10);
     }
   }
@@ -1055,7 +1128,7 @@ const drop=$("drop");
 window.addEventListener("dragover",e=>{if(Array.from(e.dataTransfer.types).includes("Files")){e.preventDefault();drop.classList.add("active");}});
 window.addEventListener("dragleave",e=>{if(!e.relatedTarget)drop.classList.remove("active");});
 window.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("active");load(e.dataTransfer.files[0]);});
-course.onchange=()=>{hovering=focused=null;draw();renderDeltaGraph();};
+course.onchange=()=>{hovering=focused=null;draw();};
 function selectMode(id){
   const k=$(id).value;
   if(id==="against"&&k==="load-other"){
@@ -1073,8 +1146,8 @@ $("against").onchange=()=>selectMode("against");
 $("exclude-lobby").onclick=()=>{if(run.canExclude){omit=!omit;$("exclude-lobby").setAttribute("aria-pressed",String(omit));table();hovering=focused=null;draw();}};
 let lastWidth=0;
 new ResizeObserver(([entry])=>{
-  const width=Math.round(entry.contentRect.width);
-  if(run&&width!==lastWidth){lastWidth=width;hovering=focused=null;draw();}
+  const width=entry.contentRect.width;
+  if(run&&width&&width!==lastWidth&&!$("workspace").hidden){lastWidth=width;hovering=focused=null;draw();}
 }).observe($("graph"));
 const root=document.documentElement, systemTheme=matchMedia("(prefers-color-scheme: dark)");
 let manualTheme=null;
