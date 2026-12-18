@@ -2,8 +2,8 @@
 const $ = id => document.getElementById(id);
 const course = $("course"), UNIT = 10000000;
 const copy={
-  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Таймсейв по картам",filter:"Курс на графике",splits:"Сплиты",lobby:"Без лобби",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
-  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timesave by map",filter:"Chart course",splits:"Splits",lobby:"Exclude lobbies",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
+  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Потери времени по картам",filter:"Курс на графике",splits:"Сплиты",lobby:"Без лобби",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
+  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timeloss by map",filter:"Chart course",splits:"Splits",lobby:"Exclude lobbies",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
 };
 let lang="en",errorKey=null;
 Object.assign(copy.ru,{title:"Таймсейвы LiveSplit",splitTime:"Сплит",segmentTime:"Время сегмента",bestSegment:"Лучший сегмент",delta:"Дельта",pb:"Личный рекорд",sumBest:"Сумма лучших",timeSave:"Потенциальный таймсейв",golds:"Голды"});
@@ -85,7 +85,8 @@ function readRun(xml,onlyPB=false) {
   const game=value(root,"GameName")||"LiveSplit", category=value(root,"CategoryName");
   const attemptNodes=onlyPB?[]:Array.from(child(root,"AttemptHistory")?.children||[]).filter(n=>n.localName==="Attempt"&&n.hasAttribute("id"));
   const attempts=attemptNodes.map(n=>Number(n.getAttribute("id"))).filter(Number.isSafeInteger);
-  const parsed={game,category:variable?.textContent.trim()||category,canExclude:canExcludeLobbies(game,category,variable?.textContent),offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
+  const unfinished=attemptNodes.filter(n=>Number.isFinite(attemptDate(n.getAttribute("ended")))&&ticks(value(n,"GameTime"))===null&&ticks(value(n,"RealTime"))===null).map(n=>Number(n.getAttribute("id"))).filter(id=>Number.isSafeInteger(id)&&id>0);
+  const parsed={unfinished,game,category:variable?.textContent.trim()||category,canExclude:canExcludeLobbies(game,category,variable?.textContent),offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
   parsed.series=onlyPB?{pb:fromSplits(rows.map(r=>r.pb.GameTime))}:buildSeries(parsed);
   let best=Infinity;
   parsed.completed=attemptNodes.map(n=>({id:Number(n.getAttribute("id")),date:attemptDate(n.getAttribute("ended")),time:ticks(value(n,"GameTime"))}))
@@ -228,6 +229,104 @@ function bestFullGroup(run,indices){
   cache.set(key,best);
   return best;
 }
+// Infer a stop only after a contiguous, timed prefix of an unfinished attempt.
+function inferredStops(run){
+  if(run.stopCache)return run.stopCache;
+  const stops=run.rows.map(()=>[]);
+  for(const id of new Set(run.unfinished||[])){
+    let last=-1,broken=false,ambiguous=false;
+    for(let i=0;i<run.rows.length;i++){
+      const h=run.rows[i].history;
+      if(!h?.has(id)){broken=true;continue;}
+      if(broken){ambiguous=true;break;}
+      last=i;
+    }
+    if(!ambiguous&&last>=0&&last<run.rows.length-1&&Number.isFinite(run.rows[last].history.get(id)))stops[last+1].push(id);
+  }
+  return run.stopCache=stops;
+}
+function volatility(run,indices){
+  if(!indices.length)return null;
+  const cache=run.volatilityCache??=new Map(),key=indices.join(",");
+  if(cache.has(key))return cache.get(key);
+  const events=new Map();
+  for(const [id,time] of run.rows[indices.at(-1)].history||[]){
+    if(!Number.isSafeInteger(id)||id<=0||time===null)continue;
+    const total=attemptGroupTime(run.rows,indices,id);
+    if(total!==null&&total>=0)events.set(id,total);
+  }
+  for(const i of indices)for(const id of inferredStops(run)[i])if(!events.has(id))events.set(id,null);
+  const recent=[...events].sort((a,b)=>b[0]-a[0]).slice(0,100).map(e=>e[1]);
+  const times=recent.filter(n=>n!==null).sort((a,b)=>a-b),stops=recent.length-times.length;
+  let best=bestFullGroup(run,indices);
+  if(indices.length===1){
+    const gold=run.rows[indices[0]].best.GameTime;
+    if(gold!==null&&gold>=0&&(best===null||gold<best))best=gold;
+  }
+  if(times.length&&(best===null||best<0||times[0]<best))best=times[0];
+  const threshold=Math.max(5*UNIT,Math.ceil((best??0)*.15/UNIT)*UNIT);
+  const losses=times.filter(n=>best!==null&&n-best>=threshold).length;
+  const avg=times.length&&best!==null?times.reduce((s,n)=>s+Math.max(0,n-best),0)/times.length:0;
+  const spread=times.length?times[Math.ceil(.9*times.length)-1]-times[Math.floor(.1*(times.length-1))]:0;
+  const frequent=times.length>=8&&losses>=3&&(losses/times.length>=.3||(losses/times.length>=.2&&spread>=threshold));
+  const resetting=recent.length>=10&&stops>=4&&stops/recent.length>=.35;
+  const result=frequent||resetting?{frequent,resetting,threshold,losses,count:times.length,avg,spread,stops,total:recent.length}:null;
+  cache.set(key,result);
+  return result;
+}
+function warningLines(w){
+  const sec=n=>new Intl.NumberFormat(lang==="ru"?"ru-RU":"en-US",{maximumFractionDigits:1}).format(n/UNIT)+" "+t("seconds");
+  const pct=(n,d)=>Math.round(100*n/d)+"%";
+  const lines=[];
+  if(w.frequent){
+    lines.push(
+      [lang==="ru"?"Потеря":"Lost","≥ "+sec(w.threshold)+(lang==="ru"?" в ":" in ")+w.losses+"/"+w.count+" ("+pct(w.losses,w.count)+")"],
+      [lang==="ru"?"Средняя потеря":"Average Loss",sec(w.avg)],
+      [lang==="ru"?"Разброс времени":"Time Spread",sec(w.spread)]
+    );
+  }
+  if(w.resetting)lines.push([lang==="ru"?"Вероятные ресеты":"Likely Resets",w.stops+"/"+w.total+" ("+pct(w.stops,w.total)+")"]);
+  return lines;
+}
+function warningBasis(w){
+  return (lang==="ru"?"По последним доступным попыткам (до 100).":"Based on up to 100 recent usable attempts.")+
+    (w.frequent?(lang==="ru"?" Разброс: разница между P90 и P10.":" Time Spread: the difference between P90 and P10."):"")+
+    (w.resetting?(lang==="ru"?" Место ресета оценено по истории сплитов.":" Reset locations are estimated from split history."):"");
+}
+function practiceHint(){return lang==="ru"?"Стоит потренировать этот сплит.":"Consider practicing this split.";}
+function warningDetails(w){
+  const box=el("div",undefined,"warning-details"),head=el("div",undefined,"warning-head");
+  const info=el("span",undefined,"warning-info-wrap"),button=el("button","i","warning-info");
+  const note=el("span",warningBasis(w),"warning-info-note");
+  button.type="button";button.setAttribute("aria-label",(lang==="ru"?"Как рассчитано. ":"How it is calculated. ")+warningBasis(w));
+  button.setAttribute("aria-expanded","false");
+  const reveal=on=>{info.classList.toggle("is-open",on);button.setAttribute("aria-expanded",String(on));};
+  button.onpointerenter=()=>reveal(true);button.onpointerleave=()=>{if(document.activeElement!==button)reveal(false);};
+  button.onfocus=()=>reveal(true);button.onblur=()=>reveal(false);
+  button.onclick=()=>reveal(true);
+  info.append(button,note);
+  head.append(el("strong",lang==="ru"?"⚠️ Нестабильный сплит":"⚠️ Inconsistent split"),info);
+  const metrics=el("dl",undefined,"warning-metrics");
+  for(const [label,value] of warningLines(w))metrics.append(el("dt",label+":"),el("dd",value));
+  box.append(head,metrics,el("div",practiceHint(),"warning-practice"));
+  return box;
+}
+function warningButton(name,w){
+  const b=el("button","⚠️","split-warning");b.type="button";
+  b.setAttribute("aria-label",name+". "+warningLines(w).map(([k,v])=>k+": "+v).join(". ")+". "+practiceHint());
+  const show=()=>{
+    cancelTipClose();
+    if(activeWarning!==b||tooltip.hidden){
+      hideTip();tooltip.replaceChildren(warningDetails(w));tooltip.hidden=false;activeWarning=b;setInteractiveTip();
+      const rect=b.getBoundingClientRect();placeInteractiveTip(rect.right,rect.top,rect.left);
+    }
+  };
+  const clear=()=>{if(activeWarning===b)deferTipClose();};
+  b.onpointerenter=show;b.onfocus=show;b.onclick=show;
+  b.onpointerleave=b.onblur=clear;
+  b.onkeydown=e=>focusTipInfo(e,b);
+  return b;
+}
 function groupTimeCell(g,subset){
   const current=sum(subset,"segment"),cell=el("td",duration(current));
   if(compare!=="pb"||current===null)return cell;
@@ -271,12 +370,22 @@ function table(){
       if(expanded.has(i))expanded.delete(i);else expanded.add(i);
       table();$("splits").querySelector('[data-group="'+i+'"]').focus({preventScroll:true});
     };
-    name.append(button);tr.append(name,el("td",duration(computed[g.last]?.split??null)),groupTimeCell(g,subset),el("td",duration(sum(subset,"best"))));
+    const nameLine=el("div",undefined,"split-name-line");
+    nameLine.append(button);
+    nameLine.onclick=e=>{if(e.target===nameLine)button.click();};
+    const groupWarning=volatility(run,subset.map(r=>r.i));
+    if(groupWarning)nameLine.append(warningButton(groupName(g),groupWarning));
+    name.append(nameLine);tr.append(name,el("td",duration(computed[g.last]?.split??null)),groupTimeCell(g,subset),el("td",duration(sum(subset,"best"))));
     tr.append(el("td",delta(group.delta),"colored "+tone(group,["avg","med"])));rows.push(tr);
     for(const r of subset){
       const item=el("tr",undefined,"map-row"), label=el("td");
       item.hidden=!open;
-      label.append(el("span",String(r.i+1).padStart(2,"0"),"map-no"),document.createTextNode(r.name));
+      const mapLine=el("div",undefined,"split-name-line"),mapName=el("span");
+      mapName.append(el("span",String(r.i+1).padStart(2,"0"),"map-no"),document.createTextNode(r.name));
+      mapLine.append(mapName);
+      const mapWarning=volatility(run,[r.i]);
+      if(mapWarning)mapLine.append(warningButton(r.name,mapWarning));
+      label.append(mapLine);
       item.append(label,el("td",duration(r.split)),el("td",duration(r.segment)),el("td",duration(r.best)),el("td",deltaText(r),"colored "+tone(r)));
       rows.push(item);
     }
@@ -311,11 +420,37 @@ function thresholds(list){
   }));
 }
 const tooltip=$("tooltip");
-let activeTip=null,groupTipCell=null;
-function hideTip(){tooltip.hidden=true;groupTipCell=null;if(activeTip){activeTip=null;highlight();}}
+let activeTip=null,groupTipCell=null,activeWarning=null,tipCloseTimer=null;
+function cancelTipClose(){clearTimeout(tipCloseTimer);tipCloseTimer=null;}
+function setInteractiveTip(){tooltip.classList.add("is-interactive");tooltip.setAttribute("role","dialog");tooltip.setAttribute("aria-label",lang==="ru"?"Нестабильный сплит":"Inconsistent split");}
+function hideTip(){cancelTipClose();tooltip.hidden=true;tooltip.classList.remove("is-interactive");tooltip.setAttribute("role","tooltip");tooltip.removeAttribute("aria-label");groupTipCell=null;activeWarning=null;if(activeTip){activeTip=null;highlight();}}
+function deferTipClose(){
+  cancelTipClose();
+  if(!tooltip.classList.contains("is-interactive")){hideTip();return;}
+  tipCloseTimer=setTimeout(()=>{if(!tooltip.matches(":hover")&&!tooltip.contains(document.activeElement))hideTip();},260);
+}
+function focusTipInfo(e,owner){
+  if(e.key==="Tab"&&!e.shiftKey&&(activeWarning===owner||activeTip===owner)&&!tooltip.hidden){
+    const info=tooltip.querySelector(".warning-info");
+    if(info){e.preventDefault();cancelTipClose();info.focus({preventScroll:true});}
+  }
+}
+tooltip.onpointerenter=cancelTipClose;
+tooltip.onpointerleave=deferTipClose;
+tooltip.onfocusin=cancelTipClose;
+tooltip.onfocusout=deferTipClose;
+function placeInteractiveTip(right,top,left=right){
+  const pad=8,gap=4,w=tooltip.offsetWidth,h=tooltip.offsetHeight;
+  tooltip.style.left=Math.max(pad,Math.min(right+gap+w<=innerWidth-pad?right+gap:left-w-gap,innerWidth-w-pad))+"px";
+  tooltip.style.top=Math.max(pad,Math.min(top,innerHeight-h-pad))+"px";
+}
 function showTip(btn,r,point){
-  if(groupTipCell)hideTip();
+  cancelTipClose();
+  if(groupTipCell||activeWarning)hideTip();
+  let fresh=false;
   if(activeTip!==btn){
+    fresh=true;
+    tooltip.classList.remove("is-interactive");tooltip.setAttribute("role","tooltip");tooltip.removeAttribute("aria-label");
     const header=el("div",undefined,"tip-head");
     const label=deltaText(r);
     header.append(el("strong",r.name),el("b",label+(r.delta===null||label===t("gold")?"":" "+t("seconds")),"colored "+tone(r)));
@@ -323,12 +458,15 @@ function showTip(btn,r,point){
     for(const mode of new Set([compare,against,"pb","best","avg"])){
       times.append(el("dt",t(modeLabel[mode])),el("dd",duration(r.values[mode])));
     }
-    tooltip.replaceChildren(header,times);tooltip.hidden=false;activeTip=btn;highlight();
+    tooltip.replaceChildren(header,times);
+    const w=(!omit||!lobby(r))?volatility(run,[r.i]):null;
+    if(w){tooltip.append(warningDetails(w));setInteractiveTip();}
+    tooltip.hidden=false;activeTip=btn;highlight();
   }
   const rect=btn.getBoundingClientRect();
   const x=point?.clientX??(rect.left+rect.width/2);
   const y=point?.clientY??((btn.querySelector(".bar-value")||btn).getBoundingClientRect().top);
-  placeTip(x,y);
+  if(tooltip.classList.contains("is-interactive")){if(fresh)placeInteractiveTip(x,y);}else placeTip(x,y);
 }
 function placeTip(x,y){
   const pad=8, gap=12, w=tooltip.offsetWidth,h=tooltip.offsetHeight;
@@ -394,12 +532,16 @@ function draw(){
       }
     }
     btn.append(plot);
-    if(fullNames)btn.append(el("span",r.name,"map-label"));
+    if(fullNames){
+      const w=(!omit||!lobby(r))?volatility(run,[r.i]):null;
+      btn.append(el("span",r.name+(w?" ⚠️":""),"map-label"));
+    }
     btn.addEventListener("pointermove",e=>showTip(btn,r,e));
     btn.addEventListener("focus",()=>showTip(btn,r));
     btn.addEventListener("click",e=>showTip(btn,r,e.detail?e:undefined));
-    btn.addEventListener("pointerleave",hideTip);
-    btn.addEventListener("blur",hideTip);
+    btn.addEventListener("pointerleave",()=>{if(activeTip===btn)deferTipClose();});
+    btn.addEventListener("blur",()=>{if(activeTip===btn)deferTipClose();});
+    btn.addEventListener("keydown",e=>focusTipInfo(e,btn));
     return btn;
     }));
     if(block.label){
