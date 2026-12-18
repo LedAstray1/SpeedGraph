@@ -7,3 +7,10 @@ Desktop.ini
 # Personal runs and distribution archives
 *.lss
 *.zip
+
+# Node and Tauri generated files
+node_modules/
+dist/
+artifacts/
+src-tauri/target/
+src-tauri/gen/

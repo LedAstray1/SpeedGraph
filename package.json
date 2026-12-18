@@ -1,0 +1,14 @@
+{
+  "name": "speedgraph",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local LiveSplit speedrun analysis",
+  "scripts": {
+    "web:build": "node scripts/prepare-web.mjs",
+    "tauri": "tauri",
+    "check": "node --check app.js && node --check scripts/prepare-web.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}
