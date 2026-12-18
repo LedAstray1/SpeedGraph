@@ -206,7 +206,7 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 :root[data-theme=light] #thresholds [data-threshold="5"]{--threshold-text:#702900}
 :root[data-theme=light] #thresholds [data-threshold="10"]{--threshold-text:#841c47}
 :root[data-theme=light] #thresholds [data-threshold="20"]{--threshold-text:#680018}
-:root[data-theme=light] .gold.colored,.bar-value.gold-label{background:#ffe16a;color:#493000;box-shadow:inset 0 0 0 1px #b28817;border-radius:4px;padding-inline:4px;font-weight:750}
+/* Gold badges are scoped to their text, not entire table cells. */
 :root[data-theme=light] .bar-cell.gold .bar{background:#e2af26;box-shadow:inset 0 0 0 1px #997000}
 #thresholds [data-threshold="1"] b{color:var(--threshold-1)}
 #thresholds [data-threshold="2"] b{color:var(--threshold-2)}
@@ -286,7 +286,7 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 .delta-controls select{min-height:34px;max-width:min(235px,65vw);padding:4px 11px}
 #invert-graph{border:0;background:transparent;padding-inline:0;color:var(--ink)}
 #invert-graph:hover .switch-track{box-shadow:0 0 0 1px var(--accent)}
-#delta-chart{margin:0 12px 10px;min-width:0}
+#delta-chart{margin:0 var(--chart-end) 10px var(--chart-start);min-width:0}
 #delta-chart svg{display:block;width:100%;height:auto;overflow:visible}
 #delta-chart text{font-family:inherit;fill:var(--soft);font-size:11px;font-variant-numeric:tabular-nums}
 .delta-grid{stroke:var(--line);stroke-width:1}
@@ -306,11 +306,12 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 #delta-note.is-empty-graph{padding-block:12px 25px;text-align:center}
 .delta-tooltip{display:grid;gap:4px}
 .delta-tooltip .tip-head b{color:var(--delta-color);font-variant-numeric:tabular-nums}
-@media(max-width:640px){.delta-controls{gap:6px 10px}.delta-controls select{font-size:.75rem;max-width:min(190px,52vw)}#delta-chart{margin-inline:7px}#delta-note{padding-inline:13px}}
+@media(max-width:640px){.delta-controls{gap:6px 10px}.delta-controls select{font-size:.75rem;max-width:min(190px,52vw)}#delta-note{padding-inline:13px}}
 
 /* The cumulative and segment charts use the same plot gutters, grid and
    restrained fills. Segment colors retain the existing gold/loss semantics. */
-#graph{--chart-axis:56px;padding:0 26px 12px 12px}
+.workspace{--chart-axis:56px;--chart-start:12px;--chart-end:26px}
+#graph{padding:0 var(--chart-end) 12px var(--chart-start)}
 #graph .graph-band{grid-template-columns:var(--chart-axis) minmax(0,1fr);margin:0;--height:230px}
 #graph .axis,#graph .bar-cell,#graph .course-caption{font-size:11px}
 #graph .axis span{right:8px;line-height:1.2}
@@ -320,12 +321,12 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 #graph .bar-cell .bar,#graph .bar-cell .bar.neg{
   --bar-tone:var(--tone,var(--accent-strong));
   left:50%;width:min(62%,44px);min-width:1px;min-height:2px;
-  transform:translateX(-50%);border:1px solid color-mix(in srgb,var(--bar-tone) 34%,transparent);
+  transform:translateX(-50%);border:1px solid var(--bar-tone);
   border-top:2px solid var(--bar-tone);border-radius:3px 3px 0 0;
-  background:color-mix(in srgb,var(--bar-tone) 17%,transparent);box-shadow:none;
+  background:var(--bar-tone);box-shadow:none;
 }
 #graph .bar-cell .bar.neg{
-  border-top:1px solid color-mix(in srgb,var(--bar-tone) 34%,transparent);
+  border-top:1px solid var(--bar-tone);
   border-bottom:2px solid var(--bar-tone);border-radius:0 0 3px 3px;
 }
 #graph .bar-cell .bar.is-zero{
@@ -336,7 +337,7 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 #graph .bar-cell .bar-value.gold-label{background:none;box-shadow:none;color:var(--gold);padding-inline:0;font-weight:650}
 #graph.is-inspecting .bar-cell.is-dim{opacity:.48}
 #graph .bar-cell.is-current .bar{
-  background:color-mix(in srgb,var(--bar-tone) 30%,transparent);filter:none;
+  background:var(--bar-tone);filter:brightness(1.12);
 }
 #graph .bar-cell.is-current .bar.is-zero{background:var(--bar-tone)}
 #graph .bar-cell.is-current .plot::before{
@@ -354,7 +355,28 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 .tip-checkpoint-label{color:var(--soft);font-size:.75rem;font-weight:600}
 .tip-checkpoints .tip-times{margin-top:2px}
 @media(max-width:640px){
-  #graph{--chart-axis:49px;padding-inline:7px 21px}
+  .workspace{--chart-axis:49px;--chart-start:7px;--chart-end:21px}
   #graph .graph-band{--height:194px}
   #graph .axis,#graph .bar-cell,#graph .course-caption,#graph .bar-cell .bar-value{font-size:10px}
 }
+
+/* A consistent compact gold chip in light mode and a readable gold marker
+   on either chart; cumulative line color still communicates ahead/behind. */
+:root{--gold-chart:#ffda61;--gold-dot-stroke:var(--surface)}
+:root[data-theme=light]{
+  --gold-chart:#c69316;--gold-dot:#edc445;--gold-dot-stroke:#a67810;
+  --gold-chip:#ffe8a1;--gold-chip-line:#e0bb58;--gold-chip-ink:#624400;
+}
+#graph .bar-cell.gold .bar{--bar-tone:var(--gold-chart)}
+#splits .gold-value{display:inline-block;white-space:nowrap}
+:root[data-theme=light] #splits .gold-value,
+:root[data-theme=light] #graph .bar-cell .bar-value.gold-label,
+:root[data-theme=light] .tip-head .gold.colored{
+  background:var(--gold-chip);color:var(--gold-chip-ink);border:1px solid var(--gold-chip-line);
+  border-radius:5px;box-shadow:none;padding:0 5px;font-weight:650;line-height:1.4;
+}
+:root[data-theme=light] #graph .bar-cell .bar-value.gold-label{padding:0 4px}
+.delta-gold{--delta-color:var(--gold-chart)}
+.delta-point.delta-gold{fill:var(--gold-dot,var(--gold-chart));stroke:var(--gold-dot-stroke);stroke-width:1.4}
+.delta-point.delta-gold.active,.delta-point.delta-gold:focus-visible{stroke:var(--ink);stroke-width:2}
+:root[data-theme=light] .chart-tooltip .tip-head b.delta-gold{color:var(--gold-chip-ink)}

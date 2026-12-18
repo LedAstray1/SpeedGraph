@@ -5,8 +5,8 @@ const copy={
   ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Потери времени по картам",filter:"Курс на графике",splits:"Сплиты",lobby:"Без лобби",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
   en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timeloss by map",filter:"Chart course",splits:"Splits",lobby:"Exclude lobbies",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
 };
-Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Cumulative split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Some checkpoints are missing in this comparison. Gaps are not estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
-Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Накопленное время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"В сравнении отсутствуют некоторые отметки. Пропуски не оцениваются.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
+Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Some checkpoints are missing in this comparison. Gaps are not estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
+Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"В сравнении отсутствуют некоторые отметки. Пропуски не оцениваются.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
 let lang="en",errorKey=null;
 Object.assign(copy.ru,{title:"Таймсейвы LiveSplit",splitTime:"Сплит",segmentTime:"Время сегмента",bestSegment:"Лучший сегмент",delta:"Дельта",pb:"Личный рекорд",sumBest:"Сумма лучших",timeSave:"Потенциальный таймсейв",golds:"Голды"});
 Object.assign(copy.en,{title:"LiveSplit Timesaves",splitTime:"Split Time",segmentTime:"Segment Time",bestSegment:"Best Segment",delta:"Delta",pb:"Personal Best",sumBest:"Sum of Best",timeSave:"Potential Timesave",golds:"Golds"});
@@ -20,6 +20,13 @@ Object.assign(copy.ru,{route:"Сегмент",replaceOther:"Загрузить �
 Object.assign(copy.en,{route:"Segment",replaceOther:"Load another run…"});
 const modes={pb:"modePb",best:"modeBest",avg:"modeAvg",med:"modeMed",bst:"modeBst",other:"modeOther"};
 const modeLabel={pb:"pbSegment",best:"bestSegment",avg:"avg",med:"med",bst:"bestSplit",other:"modeOther",previous:"previousPBSegment"};
+// The compact chart-only labels leave the table and global comparison labels intact.
+const graphLabels={
+  en:{pb:"PB",best:"Best",avg:"Average",med:"Median",bst:"Best Split Times",other:"Other Run",previous:"Previous PB"},
+  ru:{pb:"PB",best:"Лучшее",avg:"Среднее",med:"Медиана",bst:"Лучшие сплиты",other:"Другой ран",previous:"Предыдущий PB"}
+};
+const graphLabel=key=>graphLabels[lang][key]??t(modeLabel[key]);
+
 let compare="pb",against="best";
 const t=k=>copy[lang][k]??k;
 const groupName=g=>g.labelKey?t(g.labelKey):g.name;
@@ -223,7 +230,7 @@ function el(tag,txt,cls) {
   const x = document.createElement(tag); if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x;
 }
 let run=null, filename="", computed=[];
-let deltaComparison="previous",invertGraph=false,otherFileTarget="against";
+let deltaComparison="previous",invertGraph=true,otherFileTarget="against";
 const expanded=new Set();
 const lobby=r=>/^lobby\s*\d*$/i.test(r.name);
 let omit=false;
@@ -376,7 +383,7 @@ function groupTimeCell(g,subset){
   cell.classList.add("course-time");
   cell.tabIndex=0;
   cell.setAttribute("aria-label",groupName(g)+" · "+duration(current)+" · "+t("bestFullSplit")+" "+duration(best)+" · "+label);
-  if(gold)cell.replaceChildren(el("span",duration(current),"course-time-gold colored gold"));
+  if(gold)cell.replaceChildren(el("span",duration(current),"course-time-gold gold-value colored gold"));
   const show=point=>{
     if(tooltip.hidden||groupTipCell!==cell){
       hideTip();
@@ -393,6 +400,13 @@ function groupTimeCell(g,subset){
   cell.onpointerenter=cell.onpointermove=show;
   cell.onfocus=()=>show();
   cell.onpointerleave=cell.onblur=clear;
+  return cell;
+}
+// Put the gold background around the actual number, never the full table cell.
+function splitDeltaCell(label,color){
+  const cell=el("td");
+  if(color==="gold")cell.append(el("span",label,"gold-value colored gold"));
+  else{cell.textContent=label;cell.className="colored "+color;}
   return cell;
 }
 function table(){
@@ -415,7 +429,7 @@ function table(){
     const groupWarning=volatility(run,subset.map(r=>r.i));
     if(groupWarning)nameLine.append(warningButton(groupName(g),groupWarning));
     name.append(nameLine);tr.append(name,el("td",duration(computed[g.last]?.split??null)),groupTimeCell(g,subset),el("td",duration(sum(subset,"best"))));
-    tr.append(el("td",delta(group.delta),"colored "+tone(group,["avg","med"])));rows.push(tr);
+    tr.append(splitDeltaCell(delta(group.delta),tone(group,["avg","med"])));rows.push(tr);
     for(const r of subset){
       const item=el("tr",undefined,"map-row"), label=el("td");
       item.hidden=!open;
@@ -425,7 +439,7 @@ function table(){
       const mapWarning=volatility(run,[r.i]);
       if(mapWarning)mapLine.append(warningButton(r.name,mapWarning));
       label.append(mapLine);
-      item.append(label,el("td",duration(r.split)),el("td",duration(r.segment)),el("td",duration(r.best)),el("td",deltaText(r),"colored "+tone(r)));
+      item.append(label,el("td",duration(r.split)),el("td",duration(r.segment)),el("td",duration(r.best)),splitDeltaCell(deltaText(r),tone(r)));
       rows.push(item);
     }
   }
@@ -493,7 +507,7 @@ function chartTooltip(name,label,labelClass,index,modeOrder,checkpoint=null){
   const times=el("dl",undefined,"tip-times");
   for(const mode of new Set(modeOrder)){
     const segment=comparisonSeries(run,mode)?.[index]?.segment??null;
-    times.append(el("dt",t(modeLabel[mode])),el("dd",duration(segment)));
+    times.append(el("dt",graphLabel(mode)),el("dd",duration(segment)));
   }
   detail.append(header,times);
   if(checkpoint){
@@ -565,7 +579,7 @@ function draw(){
     strip.append(...block.items.map(r=>{
     const btn=el("button",undefined,"bar-cell "+tone(r));btn.type="button";
     btn.style.gridColumn=String(++start);
-    btn.setAttribute("aria-label",r.name+" · "+deltaText(r)+" · "+t(modeLabel[compare])+" "+duration(r.segment)+" · "+t(modeLabel[against])+" "+duration(r.best));btn.dataset.delta=r.delta??"";btn.dataset.gold=String(isGold(r.goldDiff));
+    btn.setAttribute("aria-label",r.name+" · "+deltaText(r)+" · "+graphLabel(compare)+" "+duration(r.segment)+" · "+graphLabel(against)+" "+duration(r.best));btn.dataset.delta=r.delta??"";btn.dataset.gold=String(isGold(r.goldDiff));
     const plot=el("span",undefined,"plot");
     if(r.delta!==null){
       const end=pos(r.delta/UNIT);
@@ -577,7 +591,7 @@ function draw(){
       if(slot>=20){
         const n=Math.abs(r.delta)/UNIT, digits=slot>=37?2:slot>=26||n<10?1:0;
         const label=against==="best"&&Math.abs(r.delta)<5000?t("gold"):(r.delta<0?"−":"")+n.toFixed(digits);
-        const number=el("span",label,"bar-value"+(r.delta<0?" below":"")+(isGold(r.goldDiff)?" colored":"")+(label===t("gold")?" gold-label":""));
+        const number=el("span",label,"bar-value"+(r.delta<0?" below":"")+(isGold(r.goldDiff)?" colored":"")+(isGold(r.goldDiff)?" gold-label":""));
         number.style.setProperty("--label-y",end+"%");
         if(slot<30)number.style.fontSize="10px";
         plot.append(number);
@@ -613,7 +627,7 @@ function deltaChoices(){
   for(const key of ["best","avg","med","bst","other"]){
     const series=comparisonSeries(run,key);
     if(!series)continue;
-    const option=new Option(t(modes[key]),key);
+    const option=new Option(graphLabel(key),key);
     option.disabled=!series.some(r=>r.split!==null);options.push(option);
   }
   options.push(new Option(run.series.other?t("replaceOther"):t("otherRun")+"…","load-other"));
@@ -638,7 +652,8 @@ function cumulativePoints(run,key){
   if(!ref)return [];
   return run.rows.map((r,i)=>{
     const current=run.series.pb[i]?.split??null,reference=ref[i]?.split??null;
-    return {i,name:r.name,current,reference,delta:diff(current,reference)};
+    const gold=isGold(diff(run.series.pb[i]?.segment??null,run.series.best[i]?.segment??null));
+    return {i,name:r.name,current,reference,delta:diff(current,reference),gold};
   });
 }
 function deltaScale(points){
@@ -660,21 +675,29 @@ const deltaColor=n=>n<0?"delta-ahead":n>0?"delta-behind":"delta-even";
 function renderDeltaGraph(){
   if(!run||$("workspace").hidden)return;
   hideTip();
-  const points=cumulativePoints(run,deltaComparison), valid=points.filter(p=>p.delta!==null);
+  const allPoints=cumulativePoints(run,deltaComparison);
+  const group=course.value===""?null:run.groups[Number(course.value)];
+  const first=group?.first??0,last=group?.last??(allPoints.length-1);
+  const points=allPoints.slice(first,last+1), valid=points.filter(p=>p.delta!==null);
+  const startPoint={i:first-1,delta:first===0?0:allPoints[first-1]?.delta??null};
   const note=$("delta-note");
   deltaChart.replaceChildren();
   note.classList.toggle("is-empty-graph",!valid.length);
   const message=!valid.length?t(deltaComparison==="previous"&&!run.previousPB?"previousMissing":"deltaUnavailable"):valid.length<points.length?t("deltaPartial"):"";
   note.textContent=message;note.hidden=!message;
   if(!valid.length)return;
-  const width=Math.max(260,deltaChart.clientWidth),height=width<600?225:254;
-  const left=width<400?49:56,right=width-14,top=21,bottom=height-36;
-  const scale=deltaScale(points),x=i=>left+(right-left)*(i+1)/points.length;
-  // Default: ahead (negative delta) appears above zero. Invert mirrors the
-  // vertical axis but never reverses the meaning of time or color.
+  const width=deltaChart.getBoundingClientRect().width,height=width<600?225:254;
+  const left=parseFloat(getComputedStyle(deltaChart).getPropertyValue("--chart-axis"))||56,right=width,top=21,bottom=height-36;
+  if(right<=left)return;
+  const scale=deltaScale([startPoint,...points]),slot=(right-left)/points.length;
+  // One slot per visible map, identical to the bar chart's CSS grid.
+  const boundary=i=>left+slot*(i-first);
+  const x=i=>i<first?left:boundary(i)+slot/2;
+  // Invert is enabled by default: ahead (negative delta) is above zero.
+  // Turning it off places ahead below zero; colors and signed values are unchanged.
   const y=n=>{
     const f=(n/UNIT-scale.min)/(scale.max-scale.min);
-    return top+(bottom-top)*(invertGraph?1-f:f);
+    return top+(bottom-top)*(invertGraph?f:1-f);
   };
   const zero=y(0);
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -691,7 +714,7 @@ function renderDeltaGraph(){
     add("line",{x1:left,x2:right,y1:yy,y2:yy,class:isZero?"delta-zero":"delta-grid"});
     add("text",{x:left-8,y:yy+4,"text-anchor":"end"},deltaAxisLabel(v));
   }
-  const groups=run.groups;
+  const groups=group?[group]:run.groups;
   const label=(text,cx,available)=>{
     const max=Math.floor(available/6.4);
     if(max<4)return;
@@ -700,19 +723,19 @@ function renderDeltaGraph(){
   };
   if(groups.length){
     for(const g of groups){
-      const a=x(g.first-1),b=x(g.last);
-      if(g.first)add("line",{x1:a,x2:a,y1:top,y2:bottom,class:"delta-divider"});
+      const a=boundary(g.first),b=boundary(g.last+1);
+      if(g.first>first)add("line",{x1:a,x2:a,y1:top,y2:bottom,class:"delta-divider"});
       label(groupName(g),(a+b)/2,b-a-10);
     }
   }else{
     const stride=Math.max(1,Math.ceil(points.length/Math.max(1,Math.floor((right-left)/105))));
     for(let i=0;i<points.length;i+=stride){
-      const end=Math.min(points.length-1,i+stride-1),a=x(i-1),b=x(end);
+      const end=Math.min(points.length-1,i+stride-1),a=boundary(first+i),b=boundary(first+end+1);
       label(points[end].name,(a+b)/2,b-a-10);
     }
   }
   const areas=add("g",{"aria-hidden":"true"}),lines=add("g",{"aria-hidden":"true"});
-  const sequence=[{i:-1,delta:0},...points];
+  const sequence=[startPoint,...points];
   // Split a crossing at y=0 so the colors always represent actual time gained/lost.
   function piece(ax,ad,bx,bd){
     const cls=deltaColor(ad||bd);
@@ -735,13 +758,13 @@ function renderDeltaGraph(){
     guide.setAttribute("visibility","hidden");hideTip();
   };
   for(const p of valid){
-    const cls=deltaColor(p.delta),status=t(p.delta<0?"ahead":p.delta>0?"behind":"even");
-    const marker=add("circle",{cx:x(p.i),cy:y(p.delta),r:points.length>60?2.5:3.5,class:"delta-point "+cls,tabindex:0,
-      "aria-label":p.name+" · "+status+" "+delta(p.delta)+" "+t("seconds")+" · "+t("currentPB")+" "+duration(p.current)+" · "+deltaSelect.selectedOptions[0].textContent+" "+duration(p.reference)});
+    const cls=p.gold?"delta-gold":deltaColor(p.delta),status=t(p.delta<0?"ahead":p.delta>0?"behind":"even");
+    const marker=add("circle",{cx:x(p.i),cy:y(p.delta),r:p.gold?(points.length>60?3.5:4.5):(points.length>60?2.5:3.5),class:"delta-point "+cls,tabindex:0,
+      "aria-label":p.name+" · "+(p.gold?t("gold")+" · ":"")+status+" "+delta(p.delta)+" "+t("seconds")+" · "+t("currentPB")+" "+duration(p.current)+" · "+deltaSelect.selectedOptions[0].textContent+" "+duration(p.reference)});
     const show=e=>{
       if(active!==marker||tooltip.hidden||!tooltip.querySelector(".delta-tooltip")){hideTip();active?.classList.remove("active");active=marker;marker.classList.add("active");
         guide.setAttribute("visibility","visible");guide.setAttribute("x1",x(p.i));guide.setAttribute("x2",x(p.i));
-        tooltip.replaceChildren(chartTooltip(p.name,delta(p.delta)+" "+t("seconds"),cls,p.i,["pb",deltaComparison,"best","avg"],p));
+        tooltip.replaceChildren(chartTooltip(p.name,(p.gold?t("gold")+" · ":"")+delta(p.delta)+" "+t("seconds"),cls,p.i,["pb",deltaComparison,"best"],p));
         tooltip.hidden=false;
       }
       const box=marker.getBoundingClientRect();
@@ -757,7 +780,7 @@ function renderDeltaGraph(){
     if(e.target.classList.contains("delta-point"))return;
     const rect=svg.getBoundingClientRect(),px=(e.clientX-rect.left)*width/rect.width,py=(e.clientY-rect.top)*height/rect.height;
     if(px<left||px>right+1||py<top||py>bottom){if(active)clear();return;}
-    const index=Math.max(0,Math.min(points.length-1,Math.round((px-left)/(right-left)*points.length)-1));
+    const index=Math.max(0,Math.min(points.length-1,Math.floor((px-left)/slot)));
     const p=points[index];
     if(p.delta===null){if(active)clear();return;}
     const marker=svg.querySelectorAll(".delta-point")[valid.indexOf(p)];
@@ -768,7 +791,7 @@ function renderDeltaGraph(){
 }
 let deltaWidth=0;
 new ResizeObserver(([entry])=>{
-  const width=Math.round(entry.contentRect.width);
+  const width=entry.contentRect.width;
   if(run&&width&&width!==deltaWidth&&!$("workspace").hidden){deltaWidth=width;renderDeltaGraph();}
 }).observe(deltaChart);
 
@@ -1032,7 +1055,7 @@ const drop=$("drop");
 window.addEventListener("dragover",e=>{if(Array.from(e.dataTransfer.types).includes("Files")){e.preventDefault();drop.classList.add("active");}});
 window.addEventListener("dragleave",e=>{if(!e.relatedTarget)drop.classList.remove("active");});
 window.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("active");load(e.dataTransfer.files[0]);});
-course.onchange=()=>{hovering=focused=null;draw();};
+course.onchange=()=>{hovering=focused=null;draw();renderDeltaGraph();};
 function selectMode(id){
   const k=$(id).value;
   if(id==="against"&&k==="load-other"){
