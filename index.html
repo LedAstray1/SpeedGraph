@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LiveSplit Timesaves</title><link rel="stylesheet" href="./style.css"><script defer src="./app.js"></script></head>
+<body class="is-empty">
+<a class="skip" id="skip-data" href="#main" data-text="skip" hidden>Skip to data</a>
+<header class="top wrap">
+<div class="drop" id="drop"><button id="open" class="primary capsule" type="button" data-text="open">Открыть .lss</button><input id="file" type="file" accept=".lss" aria-label="Файл LiveSplit" hidden><span data-text="drop">или перетащи файл</span></div>
+<div id="view-tabs" class="capsule" role="tablist" data-view="pb" hidden>
+<button id="tab-pb" role="tab" type="button" aria-controls="workspace" aria-selected="true" data-view="pb" data-text="currentTab">Current PB</button>
+<button id="tab-history" role="tab" type="button" aria-controls="history" aria-selected="false" tabindex="-1" data-view="history" data-text="historyTab">History</button>
+</div>
+<div class="top-actions">
+<div class="lang-switch capsule" id="language" role="group" aria-label="Language"><button type="button" data-lang="ru" aria-pressed="false" aria-label="Русский">RU</button><button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button></div>
+<button id="theme" type="button" class="capsule" aria-label="Сменить тему">
+<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg>
+<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 14.2A9.2 9.2 0 0 1 9.8 3.1a9.2 9.2 0 1 0 11.1 11.1Z"/></svg>
+</button></div></header>
+<main class="wrap" id="main">
+<p id="error" role="alert" hidden></p>
+<section class="workspace" id="workspace" role="tabpanel" aria-labelledby="tab-pb" hidden>
+<div class="run"><div><h1 id="run-title"></h1><p id="run-meta"></p></div></div>
+<div class="comparisons"><label><span data-text="compare">Compare</span><select id="compare" class="capsule"></select></label><label><span data-text="against">Against</span><select id="against" class="capsule"></select></label><input id="other-file" type="file" accept=".lss" aria-label="Other LiveSplit file" hidden></div>
+<p id="notice" role="status" hidden></p>
+<dl id="metrics" class="metrics"></dl>
+<section class="panel chart-panel"><div class="heading"><div><h2 data-text="chart">Таймсейв по картам</h2></div><div class="actions"><label class="sr" for="course" data-text="filter">Курс на графике</label><select id="course" class="capsule"></select></div></div>
+<div id="thresholds" class="thresholds" aria-label="Пороги таймсейва"></div>
+<div id="graph" aria-label="График таймсейва"></div></section>
+<section class="panel"><div class="heading"><div><h2 data-text="splits">Сплиты</h2><p id="count"></p></div><button id="exclude-lobby" type="button" class="toggle capsule" aria-pressed="false" hidden><span class="switch-track" aria-hidden="true"></span><span data-text="lobby">Без лобби</span></button></div><div class="table-wrap"><table><thead><tr><th scope="col" data-text="route">Курс / карта</th><th scope="col" data-text="splitTime">Сплит</th><th scope="col" id="source-header">Время сегмента</th><th scope="col" id="target-header">Лучший сегмент</th><th scope="col" data-text="delta">Дельта</th></tr></thead><tbody id="splits"></tbody></table></div></section>
+</section>
+<section id="history" role="tabpanel" aria-labelledby="tab-history" hidden>
+<section class="panel"><div class="heading"><h2 data-text="progression">PB progression</h2><div id="history-controls"><button type="button" class="capsule" data-zoom="out">−</button><button type="button" class="capsule" data-zoom="in">+</button><button type="button" class="capsule" data-zoom="reset" data-text="resetZoom">Reset</button></div></div><div id="history-legend" hidden><span><i class="legend-pb" aria-hidden="true"></i><span data-text="pb">Personal Best</span></span><span><i class="legend-completed" aria-hidden="true"></i><span data-text="completedRuns">Other completed runs</span></span></div><div id="history-chart"></div><p id="history-empty" data-text="historyEmpty" hidden></p></section>
+<section id="history-summary" class="panel"><div class="heading"><h2 data-text="historySummary">Record history</h2></div><ol id="history-rows"></ol></section>
+</section></main>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+</body></html>

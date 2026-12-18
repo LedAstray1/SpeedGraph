@@ -1,0 +1,640 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const course = $("course"), UNIT = 10000000;
+const copy={
+  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Таймсейв по картам",filter:"Курс на графике",splits:"Сплиты",lobby:"Без лобби",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
+  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timesave by map",filter:"Chart course",splits:"Splits",lobby:"Exclude lobbies",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
+};
+let lang="en",errorKey=null;
+Object.assign(copy.ru,{title:"Таймсейвы LiveSplit",splitTime:"Сплит",segmentTime:"Время сегмента",bestSegment:"Лучший сегмент",delta:"Дельта",pb:"Личный рекорд",sumBest:"Сумма лучших",timeSave:"Потенциальный таймсейв",golds:"Голды"});
+Object.assign(copy.en,{title:"LiveSplit Timesaves",splitTime:"Split Time",segmentTime:"Segment Time",bestSegment:"Best Segment",delta:"Delta",pb:"Personal Best",sumBest:"Sum of Best",timeSave:"Potential Timesave",golds:"Golds"});
+Object.assign(copy.ru,{gold:"Голд",meanLoss:"Средняя потеря"});
+Object.assign(copy.en,{gold:"Gold",meanLoss:"Average loss"});
+Object.assign(copy.ru,{compare:"Compare",against:"Against",avg:"Средний сегмент",med:"Медианный сегмент",bestSplit:"Лучшие сплиты",pbSegment:"Сегмент в PB",difference:"Разница",missingPair:n=>"Не хватает данных для сравнения: "+n+" сегм. Пропуски не считаются нулями."});
+Object.assign(copy.en,{compare:"Compare",against:"Against",avg:"Average Segment",med:"Median Segment",bestSplit:"Best Split Times",pbSegment:"PB Segment",difference:"Difference",missingPair:n=>"Comparison data is missing for "+n+" segments. Missing values are not counted as zero."});
+Object.assign(copy.ru,{compare:"Сравнить",against:"С чем",modePb:"Личный рекорд",modeBest:"Лучшие сегменты",modeAvg:"Средние сегменты",modeMed:"Медианные сегменты",modeBst:"Лучшие сплиты",modeOther:"Личный рекорд другого рана",otherRun:"Другой ран",otherFile:"Файл другого забега",otherHelp:"Сначала открой основной файл .lss.",routeMismatch:"У файлов разные карты или порядок сплитов. Выбери другой забег по тому же маршруту.",sameRun:"В этом файле тот же личный рекорд, что и в основном. Выбери другой забег.",otherMissing:"В другом файле нет личного рекорда в Game Time."});
+Object.assign(copy.en,{modePb:"Personal Best",modeBest:"Best Segments",modeAvg:"Average",modeMed:"Median",modeBst:"Best Split Times",modeOther:"Other Run PB",otherRun:"Other Run",otherFile:"Other LiveSplit file",otherHelp:"Open the main .lss file first.",routeMismatch:"The maps or split order differ. Choose another run on the same route.",sameRun:"This file has the same Personal Best as the main file. Choose a different run.",otherMissing:"The other file has no Personal Best in Game Time."});
+Object.assign(copy.ru,{route:"Сегмент",replaceOther:"Загрузить другой ран…"});
+Object.assign(copy.en,{route:"Segment",replaceOther:"Load another run…"});
+const modes={pb:"modePb",best:"modeBest",avg:"modeAvg",med:"modeMed",bst:"modeBst",other:"modeOther"};
+const modeLabel={pb:"pbSegment",best:"bestSegment",avg:"avg",med:"med",bst:"bestSplit",other:"modeOther"};
+let compare="pb",against="best";
+const t=k=>copy[lang][k]??k;
+const groupName=g=>g.labelKey?t(g.labelKey):g.name;
+const brackets=new Map(["()","[]","{}","<>","（）","［］","｛｝","〈〉","《》","「」","『』","【】","〔〕","〖〗","〘〙","〚〛","⟨⟩","⟦⟧","⟪⟫","⦃⦄","❨❩","❪❫","❬❭","❮❯","❰❱","❲❳","❴❵","«»","‹›"].map(pair=>[...pair]));
+function cleanName(text){
+  const expected=[], spans=[];
+  let start=0;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(brackets.has(c)){
+      if(!expected.length)start=i;
+      expected.push(brackets.get(c));
+    }else if(expected.length&&c===expected.at(-1)){
+      expected.pop();
+      if(!expected.length)spans.push([start,i+1]);
+    }
+  }
+  let out="",from=0;
+  for(const [a,b] of spans){out+=text.slice(from,a)+" ";from=b;}
+  return (out+text.slice(from)).replace(/^\s*-\s*/,"").replace(/\s+/g," ").trim();
+}
+const child = (node,key) => Array.from(node?.children || []).find(n=>n.localName===key);
+const value = (node,key) => child(node,key)?.textContent.trim() || "";
+function ticks(text) {
+  const m = /^(-)?(?:(\d+)\.)?(\d+):([0-5]\d):([0-5]\d)(?:\.(\d{1,7}))?$/.exec(text);
+  if (!m) return null;
+  const n = (((Number(m[2]||0)*24+Number(m[3]))*60+Number(m[4]))*60+Number(m[5]))*UNIT+Number((m[6]||"").padEnd(7,"0"));
+  return Number.isSafeInteger(n) ? (m[1] ? -n : n) : null;
+}
+Object.assign(copy.en,{currentTab:"Current PB",historyTab:"History",progression:"PB progression",historySummary:"Record history",recordDate:"Date",attempt:"Attempt",improvement:"Time saved",historyEmpty:"No completed attempts with Game Time in this file.",views:"Run views"});
+Object.assign(copy.ru,{currentTab:"Текущий рекорд",historyTab:"История",progression:"Прогресс рекорда",historySummary:"История рекордов",recordDate:"Дата",attempt:"Попытка",improvement:"Выигрыш",historyEmpty:"В файле нет завершённых попыток с игровым временем.",views:"Вкладки забега"});
+Object.assign(copy.en,{completedRuns:"Other completed runs",dateUnknown:"Date unknown"});
+Object.assign(copy.ru,{completedRuns:"Другие завершённые забеги",dateUnknown:"Дата неизвестна"});
+function attemptDate(raw){
+  const m=/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/.exec(raw||"");
+  if(!m)return NaN;
+  const [,mo,day,year,h,min,s]=m.map(Number), d=new Date(Date.UTC(year,mo-1,day,h,min,s));
+  return d.getUTCMonth()===mo-1&&d.getUTCDate()===day&&h<24&&min<60&&s<60?+d:NaN;
+}
+function readRun(xml,onlyPB=false) {
+  if (/<!DOCTYPE/i.test(xml)) throw Error("doctype");
+  const d=new DOMParser().parseFromString(xml,"application/xml");
+  if(d.documentElement.localName!=="Run" || d.querySelector("parsererror")) throw Error("xml");
+  const nodes=Array.from(child(d.documentElement,"Segments")?.children||[]).filter(n=>n.localName==="Segment");
+  if(!nodes.length) throw Error("empty");
+  let first=0;
+  const groups=[];
+  const rows=nodes.map((n,i)=>{
+    const raw=value(n,"Name"), label=raw.match(/^\s*\{([^}]+)\}/);
+    if(label){groups.push({name:cleanName(label[1])||label[1],first,last:i});first=i+1;}
+    const saved=new Map(Array.from(child(n,"SplitTimes")?.children||[]).filter(x=>x.localName==="SplitTime"&&(!onlyPB||x.getAttribute("name")==="Personal Best")).map(x=>[x.getAttribute("name"),ticks(value(x,"GameTime"))]));
+    const history=onlyPB?null:new Map(Array.from(child(n,"SegmentHistory")?.children||[]).filter(x=>x.localName==="Time"&&x.hasAttribute("id")).map(x=>[Number(x.getAttribute("id")),ticks(value(x,"GameTime"))]));
+    return {name:cleanName(raw)||"#"+(i+1),saved,history,
+      pb:{GameTime:saved.get("Personal Best")??null}, best:{GameTime:ticks(value(child(n,"BestSegmentTime"),"GameTime"))}};
+  });
+  if(groups.length && first<rows.length) groups.push({labelKey:"extra",first,last:rows.length-1});
+  const root=d.documentElement;
+  const variables=Array.from(child(child(root,"Metadata"),"Variables")?.children||[]);
+  const variable=variables.find(n=>n.getAttribute("name")==="Cooperative Category")||variables.find(n=>n.getAttribute("name")==="Singleplayer Category");
+  const game=value(root,"GameName")||"LiveSplit", category=value(root,"CategoryName");
+  const attemptNodes=onlyPB?[]:Array.from(child(root,"AttemptHistory")?.children||[]).filter(n=>n.localName==="Attempt"&&n.hasAttribute("id"));
+  const attempts=attemptNodes.map(n=>Number(n.getAttribute("id"))).filter(Number.isSafeInteger);
+  const parsed={game,category:variable?.textContent.trim()||category,canExclude:/^portal\s*2$/i.test(game)&&/^cooperative game$/i.test(category),offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
+  parsed.series=onlyPB?{pb:fromSplits(rows.map(r=>r.pb.GameTime))}:buildSeries(parsed);
+  let best=Infinity;
+  parsed.completed=attemptNodes.map(n=>({id:Number(n.getAttribute("id")),date:attemptDate(n.getAttribute("ended")),time:ticks(value(n,"GameTime"))}))
+    .filter(r=>r.time!==null&&Number.isSafeInteger(r.id)).sort((a,b)=>a.id-b.id||a.date-b.date);
+  parsed.records=parsed.completed.filter(r=>{
+    r.isPB=r.time<best;
+    r.saved=r.isPB&&Number.isFinite(best)?best-r.time:null;
+    if(r.isPB)best=r.time;
+    return r.isPB;
+  });
+  return parsed;
+}
+const plus=(a,b)=>a===null||b===null?null:a+b;
+const diff=(a,b)=>a===null||b===null?null:a-b;
+function fromSegments(list){
+  let total=0;
+  return list.map(segment=>({segment,split:total=plus(total,segment)}));
+}
+function fromSplits(list){
+  let previous=0;
+  return list.map(split=>{const segment=diff(split,previous);previous=split;return {split,segment};});
+}
+function weighted(samples,median){
+  if(!samples.length)return null;
+  const data=samples.map((n,i)=>[n,.75**(samples.length-i-1)]).sort((a,b)=>a[0]-b[0]);
+  const weights=data.reduce((s,[,w])=>s+w,0);
+  if(!median)return Math.trunc(data.reduce((s,[n,w])=>s+n*w,0)/weights);
+  let cumulative=0;
+  for(const [n,w] of data){cumulative+=w;if(cumulative>=weights*.5)return n;}
+  return data.at(-1)[0];
+}
+function buildSeries(run){
+  const rows=run.rows, reference=rows.map(r=>r.best.GameTime), checkpoints=rows.map(r=>r.pb.GameTime);
+  const avg=rows.map(()=>[]), med=rows.map(()=>[]);
+  // Match desktop LiveSplit's handling of incomplete and combined history.
+  for(const id of run.attempts||[]){
+    let skipAvg=false,skipMed=false,inMedian=true;
+    for(let i=0;i<rows.length;i++){
+      const history=rows[i].history;
+      if(!history.has(id)){skipAvg=false;inMedian=false;continue;}
+      const n=history.get(id);
+      if(n===null){skipAvg=skipMed=true;continue;}
+      if(!skipAvg)avg[i].push(n);
+      if(inMedian&&!skipMed)med[i].push(n);
+      skipAvg=skipMed=false;
+    }
+  }
+  const bst=checkpoints.map((n,i)=>i?n:reference[i]);
+  const maxId=(run.attempts||[]).reduce((a,b)=>Math.max(a,b),0);
+  for(const id of rows[0].history?.keys()||[]){
+    if(id>maxId)continue;
+    let sum=0;
+    for(let i=0;i<rows.length;i++){
+      const h=rows[i].history;
+      if(!h.has(id))break;
+      const n=h.get(id);
+      if(n===null)continue;
+      sum+=n;if(bst[i]===null||sum<bst[i])bst[i]=sum;
+    }
+  }
+  const stored=(names,fallback)=>{
+    const matches=rows.map(r=>names.map(name=>r.saved?.get(name)??null).find(n=>n!==null)??null);
+    return matches.some(n=>n!==null)?fromSplits(matches):fallback;
+  };
+  return {pb:fromSplits(checkpoints),best:fromSegments(reference),
+    avg:stored(["Average Segments","Average"],fromSegments(avg.map(a=>weighted(a,false)))),
+    med:stored(["Median Segments","Median"],fromSegments(med.map(a=>weighted(a,true)))),
+    bst:stored(["Best Split Times"],fromSplits(bst))};
+}
+function stats(run) {
+  const series=run.series;
+  return run.rows.map((r,i)=>{
+    const values=Object.fromEntries(Object.keys(modes).map(k=>[k,series[k]?.[i]?.segment??null]));
+    const segment=values[compare],best=values[against];
+    return {name:r.name,i,segment,split:series[compare][i].split,best,delta:diff(segment,best),values,goldDiff:diff(segment,values.best)};
+  });
+}
+const duration = n => {
+  if(n===null) return "–";
+  const ms=Math.round(Math.abs(n)/10000);
+  return (n<0?"−":"")+Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0")+"."+String(ms%1000).padStart(3,"0");
+};
+const delta = n => n===null ? "–" : (n<0?"−":n>=5000?"+":"")+(Math.abs(n)/UNIT).toFixed(3);
+const isGold=n=>n!==null&&n<5000;
+const deltaText=r=>against==="best"&&r.delta!==null&&Math.abs(r.delta)<5000?t("gold"):delta(r.delta);
+function tone(r,order=["med","avg"]){
+  if(isGold(r.goldDiff))return "gold";
+  if(r.goldDiff===null)return "loss-0";
+  const {best,med,avg}=r.values;
+  const typical=order.map(k=>r.values[k]).find(n=>n!==null&&n-best>=5000);
+  const ratio=typical===undefined ? (med!==null||avg!==null ? Infinity : 0) : r.goldDiff/(typical-best);
+  return "loss-"+(ratio<=.35?0:ratio<=.7?1:ratio<=1.05?2:ratio<=1.65?3:4);
+}
+const sum = (rs,k) => rs.length && rs.every(r=>r[k]!==null) ? rs.reduce((a,r)=>a+r[k],0) : null;
+function el(tag,txt,cls) {
+  const x = document.createElement(tag); if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x;
+}
+let run=null, filename="", computed=[];
+const expanded=new Set();
+const lobby=r=>/^lobby\s*\d*$/i.test(r.name);
+let omit=false;
+function groupStats(items){
+  const included=items.filter(r=>!omit||!lobby(r));
+  const values=Object.fromEntries(["best","avg","med"].map(k=>[k,included.length&&included.every(r=>r.values[k]!==null)?included.reduce((a,r)=>a+r.values[k],0):null]));
+  return {included,delta:sum(included,"delta"),goldDiff:diff(sum(included,"segment"),values.best),values};
+}
+function table(){
+  const rows=[];
+  const groups=run.groups.length?run.groups:[{labelKey:"all",first:0,last:computed.length-1}];
+  for(const [i,g] of groups.entries()){
+    const group=groupStats(computed.slice(g.first,g.last+1)), subset=group.included;
+    const tr=el("tr",undefined,"course-row"), name=el("td"), button=el("button",undefined,"course-toggle");
+    const open=expanded.has(i);
+    button.type="button";button.setAttribute("aria-expanded",String(open));button.dataset.group=i;
+    button.append(el("span",undefined,"chevron"),document.createTextNode(groupName(g)));
+    button.onclick=()=>{
+      if(expanded.has(i))expanded.delete(i);else expanded.add(i);
+      table();$("splits").querySelector('[data-group="'+i+'"]').focus({preventScroll:true});
+    };
+    name.append(button);tr.append(name,el("td",duration(computed[g.last]?.split??null)),el("td",duration(sum(subset,"segment"))),el("td",duration(sum(subset,"best"))));
+    tr.append(el("td",delta(group.delta),"colored "+tone(group,["avg","med"])));rows.push(tr);
+    for(const r of subset){
+      const item=el("tr",undefined,"map-row"), label=el("td");
+      item.hidden=!open;
+      label.append(el("span",String(r.i+1).padStart(2,"0"),"map-no"),document.createTextNode(r.name));
+      item.append(label,el("td",duration(r.split)),el("td",duration(r.segment)),el("td",duration(r.best)),el("td",deltaText(r),"colored "+tone(r)));
+      rows.push(item);
+    }
+  }
+  $("splits").replaceChildren(...rows);
+}
+let pin=null, hovering=null, focused=null;
+function highlight(){
+  const threshold=hovering??focused??pin;
+  const selected=hovering!==null?null:activeTip;
+  for(const btn of $("graph").querySelectorAll(".bar-cell")) {
+    const matches=threshold==="gold"?btn.dataset.gold==="true":btn.dataset.delta!==""&&Number(btn.dataset.delta)>threshold*UNIT;
+    btn.classList.toggle("is-dim",selected?btn!==selected:threshold!==null&&!matches);
+    btn.classList.toggle("is-current",btn===selected);
+  }
+  for(const btn of $("thresholds").children) btn.setAttribute("aria-pressed",String(btn.dataset.threshold===String(pin)));
+}
+function thresholds(list){
+  const valid=list.filter(r=>r.delta!==null);
+  $("thresholds").replaceChildren(...["gold",1,2,5,10,20].map(n=>{
+    const x=el("button",undefined,"pill");x.type="button";x.dataset.threshold=n;
+    const count=n==="gold"?list.filter(r=>isGold(r.goldDiff)).length:valid.filter(r=>r.delta>n*UNIT).length;
+    if(n==="gold")x.classList.add("gold");
+    x.append(n==="gold"?t("golds")+" ":">"+n+" "+t("seconds")+" ",el("b",n==="gold"||valid.length?String(count):"–"));
+    x.onmouseenter=()=>{hovering=n;highlight();};
+    x.onmouseleave=()=>{hovering=null;highlight();};
+    x.onfocus=()=>{focused=x.matches(":focus-visible")?n:null;highlight();};
+    x.onblur=()=>{focused=null;highlight();};
+    x.onclick=()=>{pin=pin===n?null:n;highlight();};
+    x.onkeydown=e=>{if(e.key==="Escape"){pin=null;focused=null;hovering=null;highlight();}};
+    return x;
+  }));
+}
+const tooltip=$("tooltip");
+let activeTip=null;
+function hideTip(){tooltip.hidden=true;if(activeTip){activeTip=null;highlight();}}
+function showTip(btn,r,point){
+  if(activeTip!==btn){
+    const header=el("div",undefined,"tip-head");
+    const label=deltaText(r);
+    header.append(el("strong",r.name),el("b",label+(r.delta===null||label===t("gold")?"":" "+t("seconds")),"colored "+tone(r)));
+    const times=el("dl",undefined,"tip-times");
+    for(const mode of new Set([compare,against,"pb","best","avg"])){
+      times.append(el("dt",t(modeLabel[mode])),el("dd",duration(r.values[mode])));
+    }
+    tooltip.replaceChildren(header,times);tooltip.hidden=false;activeTip=btn;highlight();
+  }
+  const rect=btn.getBoundingClientRect();
+  const x=point?.clientX??(rect.left+rect.width/2);
+  const y=point?.clientY??((btn.querySelector(".bar-value")||btn).getBoundingClientRect().top);
+  placeTip(x,y);
+}
+function placeTip(x,y){
+  const pad=8, gap=12, w=tooltip.offsetWidth,h=tooltip.offsetHeight;
+  tooltip.style.left=Math.max(pad,Math.min(x+gap,innerWidth-w-pad))+"px";
+  tooltip.style.top=Math.max(pad,y+gap+h<=innerHeight-pad?y+gap:y-h-gap)+"px";
+}
+window.addEventListener("scroll",hideTip,{passive:true});
+window.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip();});
+function draw(){
+  const group=course.value===""?null:run.groups[Number(course.value)];
+  const list=group?computed.slice(group.first,group.last+1):computed;
+  const graph=$("graph");
+  const rawMax=list.reduce((m,r)=>Math.max(m,r.delta??0),UNIT)/UNIT, rawMin=list.reduce((m,r)=>Math.min(m,r.delta??0),0)/UNIT;
+  const range=(rawMax-rawMin)/4, base=10**Math.floor(Math.log10(range));
+  const step=([1,2,2.5,5,10].find(n=>n*base>=range)||10)*base;
+  const max=Math.ceil(rawMax/step)*step,min=Math.floor(rawMin/step)*step;
+  const pos=v=>8+(max-v)/(max-min)*84;
+  const zero=pos(0);
+  const slot=(graph.clientWidth-61)/Math.max(1,list.length);
+  const fullNames=(!!group||!run.groups.length)&&list.length<=10&&slot>60;
+  const blocks=(group?[group]:run.groups.length?run.groups:[{first:0,last:computed.length-1}]).map(g=>({
+    items:computed.slice(g.first,g.last+1),label:groupName(g)||""
+  }));
+  const bands=[{blocks,length:list.length}];
+  hideTip();
+  graph.replaceChildren();
+  for(const packed of bands){
+   const band=el("div",undefined,"graph-band"), axis=el("div",undefined,"axis"), strip=el("div",undefined,"plot-strip");
+   strip.style.setProperty("--bars",packed.length);
+   const unit=el("span",t("seconds"),"axis-unit");axis.append(unit);
+   const steps=Math.round((max-min)/step);
+   for(let j=0;j<=steps;j++){
+    const v=min+j*step, y=pos(v)+"%";
+    const tick=el("span",String(Number(v.toFixed(5)))), line=el("span",undefined,"gridline"+(Math.abs(v)<1e-8?" baseline":""));
+    tick.style.top=y;line.style.top="calc(var(--height) * "+pos(v)/100+")";axis.append(tick);strip.append(line);
+   }
+   let start=0;
+   for(const [blockIndex,block] of packed.blocks.entries()){
+    const labelIndex=start+1;
+    if(blockIndex){
+      const separator=el("span",undefined,"course-divider");
+      separator.style.left=(100*start/packed.length)+"%";strip.append(separator);
+    }
+    strip.append(...block.items.map(r=>{
+    const btn=el("button",undefined,"bar-cell "+tone(r));btn.type="button";
+    btn.style.gridColumn=String(++start);
+    btn.setAttribute("aria-label",r.name+" · "+deltaText(r)+" · "+t(modeLabel[compare])+" "+duration(r.segment)+" · "+t(modeLabel[against])+" "+duration(r.best));btn.dataset.delta=r.delta??"";btn.dataset.gold=String(isGold(r.goldDiff));
+    const plot=el("span",undefined,"plot");
+    if(r.delta!==null){
+      const end=pos(r.delta/UNIT);
+      const bar=el("span",undefined,"bar"+(r.delta<0?" neg":""));
+      bar.style.setProperty("--y",Math.min(zero,end)+"%");
+      bar.style.setProperty("--h",Math.abs(end-zero)+"%");
+      if(Math.abs(r.delta)<5000){bar.style.height="2px";bar.style.transform="translateY(-2px)";}
+      plot.append(bar);
+      if(slot>=15){
+        const n=Math.abs(r.delta)/UNIT, digits=slot>=25?2:slot>=19||n<10?1:0;
+        const label=against==="best"&&Math.abs(r.delta)<5000?t("gold"):(r.delta<0?"−":"")+n.toFixed(digits);
+        const number=el("span",label,"bar-value"+(r.delta<0?" below":"")+(isGold(r.goldDiff)?" colored":"")+(label===t("gold")?" gold-label":""));
+        number.style.setProperty("--label-y",end+"%");
+        if(slot<25)number.style.fontSize="10px";
+        plot.append(number);
+      }
+    }
+    btn.append(plot);
+    if(fullNames)btn.append(el("span",r.name,"map-label"));
+    btn.addEventListener("pointermove",e=>showTip(btn,r,e));
+    btn.addEventListener("focus",()=>showTip(btn,r));
+    btn.addEventListener("click",e=>showTip(btn,r,e.detail?e:undefined));
+    btn.addEventListener("pointerleave",hideTip);
+    btn.addEventListener("blur",hideTip);
+    return btn;
+    }));
+    if(block.label){
+      const caption=el("span",undefined,"course-caption"+(fullNames?" has-map-labels":""));
+      const g=groupStats(block.items);
+      caption.append(el("span",block.label,"course-name"),el("b",delta(g.delta),"course-delta colored "+tone(g,["avg","med"])));
+      caption.style.gridColumn=labelIndex+" / span "+block.items.length;strip.append(caption);
+    }
+   }
+   band.append(axis,strip);graph.append(band);
+  }
+  thresholds(list);highlight();
+}
+Object.assign(copy.en,{resetZoom:"Reset",zoomIn:"Zoom in",zoomOut:"Zoom out"});
+Object.assign(copy.ru,{resetZoom:"Сброс",zoomIn:"Приблизить",zoomOut:"Отдалить"});
+let historyStart=0,historySpan=1,historyDrag=null;
+const historyChart=$("history-chart");
+function setHistoryView(start,span){
+  historySpan=Math.max(.02,Math.min(1,span));
+  historyStart=Math.max(0,Math.min(1-historySpan,start));
+  hideTip();renderHistory();
+}
+function zoomHistory(factor,anchor=.5){
+  const span=Math.max(.02,Math.min(1,historySpan*factor));
+  setHistoryView(historyStart+(historySpan-span)*anchor,span);
+}
+$("history-controls").onclick=e=>{
+  const action=e.target.dataset.zoom;
+  if(action==="reset")setHistoryView(0,1);
+  if(action==="in"||action==="out")zoomHistory(action==="in"?.65:1/.65);
+};
+historyChart.addEventListener("wheel",e=>{
+  if(!run||$("history-controls").hidden||e.ctrlKey||e.metaKey||!e.deltaY)return;
+  e.preventDefault();
+  const box=historyChart.getBoundingClientRect();
+  zoomHistory(Math.exp(Math.max(-150,Math.min(150,e.deltaY))*.008),Math.min(1,Math.max(0,(e.clientX-box.left-77)/(box.width-105))));
+},{passive:false});
+historyChart.onpointerdown=e=>{
+  if(e.button!==0||historySpan===1)return;
+  historyDrag={id:e.pointerId,x:e.clientX,start:historyStart};
+  historyChart.setPointerCapture(e.pointerId);historyChart.classList.add("dragging");
+};
+historyChart.onpointermove=e=>{
+  if(historyDrag?.id===e.pointerId)setHistoryView(historyDrag.start-(e.clientX-historyDrag.x)*historySpan/Math.max(1,historyChart.clientWidth-105),historySpan);
+};
+historyChart.onlostpointercapture=()=>{historyDrag=null;historyChart.classList.remove("dragging");};
+function historyDetails(r,date){
+  const saved=r.saved===null?null:"−"+(r.saved>=60*UNIT?duration(r.saved):(r.saved/UNIT).toFixed(3)+" "+t("seconds"));
+  const details=[el("strong",duration(r.time),"history-time")];
+  if(saved){
+    const change=el("div",undefined,"history-saving");
+    change.append(el("span",t("improvement")),el("b",saved));details.push(change);
+  }
+  details.push(el("small",date+" · "+t("attempt")+" #"+r.id,"history-meta"));
+  return details;
+}
+// Use clock-aligned, readable ticks rather than subdividing the raw time range.
+function historyScale(min,max){
+  const span=(max-min)/UNIT;
+  const target=Math.max(span/6,span>=180?60:1);
+  const steps=[1,2,5,10,15,30,60,120,180,300,600,900,1800,3600];
+  const seconds=steps.find(step=>step>=target)??3600*Math.ceil(target/3600);
+  const step=seconds*UNIT;
+  let first=Math.floor(min/step),last=Math.ceil(max/step);
+  if(first===last){
+    if(min>0||min<0)first--;
+    last++;
+  }
+  return {min:first*step,max:last*step,ticks:Array.from({length:last-first+1},(_,i)=>(first+i)*step)};
+}
+let historyListRun=null,historyListLang=null;
+function renderHistory(){
+  const records=run.records, completed=run.completed, chart=$("history-chart");
+  $("history-empty").hidden=!!records.length;
+  $("history-summary").hidden=!records.length;
+  $("history-legend").hidden=!completed.length;
+  $("history-controls").hidden=completed.length<2||completed[0].id===completed.at(-1).id;
+  for(const btn of $("history-controls").querySelectorAll("button")){
+    const type=btn.dataset.zoom;
+    btn.disabled=type==="in"?historySpan<=.02:historySpan>=1;
+    if(type!=="reset")btn.setAttribute("aria-label",t(type==="in"?"zoomIn":"zoomOut"));
+  }
+  chart.replaceChildren();
+  if(!records.length)return;
+  const dates=new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeZone:"UTC"});
+  const format=r=>Number.isFinite(r.date)?dates.format(r.date):t("dateUnknown");
+  if(historyListRun!==run||historyListLang!==lang){
+    historyListRun=run;historyListLang=lang;
+    $("history-rows").replaceChildren(...records.map(r=>{
+      const item=el("li");item.append(...historyDetails(r,format(r)));return item;
+    }));
+    $("history-rows").scrollLeft=0;
+  }
+  const w=Math.max(280,chart.clientWidth), h=516, left=77, right=w-28, top=20, bottom=h-41;
+  const first=completed[0],last=completed.at(-1);
+  const idRange=last.id-first.id, startId=first.id+historyStart*idRange, endId=startId+historySpan*idRange;
+  const timeAt=id=>{
+    const i=records.findIndex(r=>r.id>=id);
+    if(i<=0)return i===0?records[0].time:records.at(-1).time;
+    const a=records[i-1],b=records[i];
+    return a.time+(b.time-a.time)*(id-a.id)/(b.id-a.id);
+  };
+  const visible=[{id:startId,time:timeAt(startId)},...records.filter(r=>r.id>startId&&r.id<endId),{id:endId,time:timeAt(endId)}];
+  const visibleRuns=completed.filter(r=>r.id>=startId-1e-8&&r.id<=endId+1e-8);
+  let maxTime=visible[0].time,minTime=visible.at(-1).time;
+  for(const r of visibleRuns){maxTime=Math.max(maxTime,r.time);minTime=Math.min(minTime,r.time);}
+  const scale=historyScale(minTime,maxTime);
+  minTime=scale.min;maxTime=scale.max;
+  const range=maxTime-minTime;
+  const x=r=>last.id===first.id?(left+right)/2:left+(right-left)*((r.id-first.id)/(last.id-first.id)-historyStart)/historySpan;
+  const y=r=>range?top+(bottom-top)*(r.time-minTime)/range:(top+bottom)/2;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  const add=(tag,attrs,content,parent=svg)=>{
+    const n=document.createElementNS(svg.namespaceURI,tag);
+    for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+    if(content)n.textContent=content;
+    parent.append(n);return n;
+  };
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  svg.setAttribute("role","img");svg.setAttribute("aria-label",t("progression"));
+  for(const tick of scale.ticks){
+    const yy=y({time:tick});
+    add("line",{x1:left,x2:right,y1:yy,y2:yy,class:"history-grid"});
+    add("text",{x:left-8,y:yy+4,"text-anchor":"end"},duration(tick).split(".")[0]);
+  }
+  const defs=add("defs",{});
+  const clip=add("clipPath",{id:"history-clip"},null,defs);
+  const gradient=add("linearGradient",{id:"history-fill",x1:"0",x2:"0",y1:"0",y2:"1"},null,defs);
+  add("stop",{offset:"0","stop-color":"var(--accent)","stop-opacity":.17},null,gradient);
+  add("stop",{offset:"1","stop-color":"var(--accent)","stop-opacity":.025},null,gradient);
+  add("rect",{x:left-8,y:0,width:right-left+16,height:bottom+9},null,clip);
+  const plot=add("g",{"clip-path":"url(#history-clip)"});
+  const path=visible.map((r,i)=>`${i?"L":"M"}${x(r)} ${y(r)}`).join(" ");
+  if(idRange)add("path",{d:`${path} L${right} ${bottom} L${left} ${bottom} Z`,fill:"url(#history-fill)",class:"history-fill"},null,plot);
+  add("path",{d:path,class:"history-line"},null,plot);
+  // Draw ordinary completions first so that PBs remain prominent.
+  for(const r of [...visibleRuns.filter(r=>!r.isPB),...visibleRuns.filter(r=>r.isPB)]){
+    if(x(r)<left-.01||x(r)>right+.01)continue;
+    const point=add("circle",{cx:x(r),cy:y(r),r:r.isPB?5:4,class:r.isPB?"history-point":"history-point history-point-completed",tabindex:0,"aria-label":`${format(r)} · #${r.id} · ${duration(r.time)}${r.isPB?" · PB":""}`},null,plot);
+    const show=e=>{
+      if(historyDrag)return;
+      const box=point.getBoundingClientRect();
+      const details=el("div",undefined,"history-tip");
+      details.append(...historyDetails(r,format(r)));
+      tooltip.replaceChildren(details);tooltip.hidden=false;plot.classList.add("inspecting");point.classList.add("active");
+      placeTip(e.clientX??box.right,e.clientY??box.top);
+    };
+    const clear=()=>{plot.classList.remove("inspecting");point.classList.remove("active");hideTip();};
+    point.onpointerenter=point.onfocus=show;
+    point.onpointermove=e=>{if(!historyDrag&&!tooltip.hidden)placeTip(e.clientX,e.clientY);};
+    point.onpointerleave=point.onblur=clear;
+  }
+  const low=Math.ceil(first.id+historyStart*(last.id-first.id)-1e-8),high=Math.floor(first.id+(historyStart+historySpan)*(last.id-first.id)+1e-8);
+  const labels=[...new Set([low,Math.round((low+high)/2),high])].filter(id=>id>=low&&id<=high);
+  for(const id of labels)add("text",{x:x({id}),y:bottom+25,"text-anchor":"middle"},"#"+id);
+  chart.append(svg);
+}
+const tabs=$("view-tabs");
+function switchView(view){
+  tabs.dataset.view=view;
+  for(const btn of tabs.querySelectorAll("button")){
+    const active=btn.dataset.view===view;btn.tabIndex=active?0:-1;btn.setAttribute("aria-selected",active);
+  }
+  $("workspace").hidden=view!=="pb";
+  $("history").hidden=view!=="history";
+  if(view==="history"){hideTip();renderHistory();}else render();
+}
+tabs.onclick=e=>{const btn=e.target.closest("button");if(btn)switchView(btn.dataset.view);};
+tabs.onkeydown=e=>{
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+  e.preventDefault();
+  const view=e.key==="Home"?"pb":e.key==="End"?"history":tabs.dataset.view==="pb"?"history":"pb";
+  switchView(view);$("tab-"+view).focus();
+};
+let historyWidth=0;
+new ResizeObserver(([entry])=>{
+  const width=entry.contentRect.width;
+  if(run&&!$("history").hidden&&width&&width!==historyWidth){historyWidth=width;renderHistory();}
+}).observe($("history-chart"));
+function render(){
+  computed=stats(run);
+  $("run-title").textContent=run.game;
+  $("run-meta").textContent=run.category;
+  $("run-meta").hidden=!run.category;
+  $("count").textContent=computed.length+" "+t("count");
+  $("exclude-lobby").hidden=!run.canExclude;
+  $("exclude-lobby").setAttribute("aria-pressed",String(omit));
+  const valid=computed.filter(r=>r.delta!==null);
+  const time= sum(computed,"delta");
+  const metricLabel=k=>k==="pb"?t("pb"):k==="best"?t("sumBest"):t(modes[k]);
+  $("metrics").replaceChildren(...[[metricLabel(compare),duration(computed.at(-1).split)],[metricLabel(against),duration(run.series[against].at(-1).split)],[t(against==="best"?"timeSave":"difference"),duration(time)]].map(([label,v])=>{
+    const x=el("div"); x.append(el("dt",label),el("dd",v));return x;
+  }));
+  $("source-header").textContent=compare==="pb"?t("segmentTime"):t(modeLabel[compare]);
+  $("target-header").textContent=against==="pb"?t("pbSegment"):t(modeLabel[against]);
+  const missing=computed.length-valid.length;
+  $("notice").hidden=!missing;
+  $("notice").textContent=missing?t("missingPair")(missing):"";
+  table();
+  draw();
+}
+function choices(selected=""){
+  course.replaceChildren(new Option(t("all"),""),...run.groups.map((g,i)=>new Option(groupName(g),String(i))));
+  course.value=selected;
+  course.hidden=!run.groups.length;
+  comparisonChoices();
+}
+function comparisonChoices(){
+  for(const [id,current,opposite] of [["compare",compare,against],["against",against,compare]]){
+    $(id).replaceChildren(...Object.entries(modes).filter(([k])=>run.series[k]&&(k!=="other"||id==="against")).map(([k,label])=>{
+      const option=new Option(t(label),k);
+      option.disabled=k===opposite||(k!==current&&!run.series[k].some(r=>r.segment!==null));
+      return option;
+    }));
+    if(id==="against"){
+      const action=new Option(run.series.other?t("replaceOther"):t("otherRun")+"…","load-other");
+      action.disabled=!filename;
+      $(id).add(action);
+    }
+    $(id).value=current;
+  }
+}
+let request=0,otherRequest=0;
+function validateFile(file){
+  if(!/\.lss$/i.test(file.name)) throw Error("extension");
+  if(file.size>35*1024*1024)throw Error("large");
+}
+function showError(e){
+  errorKey=Object.hasOwn(copy[lang],e.message)?e.message:"xml";
+  $("error").textContent=t(errorKey);
+  $("error").hidden=false;
+}
+function clearError(){errorKey=null;$("error").hidden=true;}
+async function load(file){
+  if(!file)return;
+  const id=++request;
+  try{
+    validateFile(file);
+    const parsed=readRun(await file.text());
+    if(id!==request)return;
+    otherRequest++;run=parsed;filename=file.name;compare="pb";against="best";expanded.clear();pin=hovering=focused=null;omit=false;clearError();
+    document.body.classList.remove("is-empty");
+    tabs.hidden=false;historySpan=1;historyStart=0;
+    $("skip-data").hidden=false;
+    choices();switchView(tabs.dataset.view);
+  }catch(e){if(id===request)showError(e);}
+}
+async function loadOther(file){
+  if(!file||!filename)return;
+  const id=++otherRequest,primary=run;
+  try{
+    validateFile(file);
+    const parsed=readRun(await file.text(),true);
+    if(id!==otherRequest||run!==primary)return;
+    const norm=s=>s.normalize("NFKC").toLowerCase();
+    if(norm(parsed.game)!==norm(run.game)||parsed.rows.length!==run.rows.length||parsed.rows.some((r,i)=>norm(r.name)!==norm(run.rows[i].name)))throw Error("routeMismatch");
+    const pb=parsed.series.pb;
+    if(!pb.some(r=>r.segment!==null))throw Error("otherMissing");
+    if(pb.every((r,i)=>r.split===run.series.pb[i].split))throw Error("sameRun");
+    run.series.other=pb;
+    against="other";pin=hovering=focused=null;clearError();comparisonChoices();render();
+  }catch(e){if(id===otherRequest&&run===primary)showError(e);}
+}
+$("open").onclick=()=>$("file").click();
+$("file").onchange=e=>{load(e.target.files[0]);e.target.value="";};
+$("other-file").onchange=e=>{loadOther(e.target.files[0]);e.target.value="";};
+const drop=$("drop");
+window.addEventListener("dragover",e=>{if(Array.from(e.dataTransfer.types).includes("Files")){e.preventDefault();drop.classList.add("active");}});
+window.addEventListener("dragleave",e=>{if(!e.relatedTarget)drop.classList.remove("active");});
+window.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("active");load(e.dataTransfer.files[0]);});
+course.onchange=()=>{hovering=focused=null;draw();};
+function selectMode(id){
+  const k=$(id).value;
+  if(id==="against"&&k==="load-other"){
+    $(id).value=against;
+    if(filename)$("other-file").click();
+    return;
+  }
+  if(!run.series[k]||(k==="other"&&id!=="against")||k===(id==="compare"?against:compare)){comparisonChoices();return;}
+  if(id==="compare")compare=k;else against=k;
+  hovering=focused=null;comparisonChoices();render();
+}
+$("compare").onchange=()=>selectMode("compare");
+$("against").onchange=()=>selectMode("against");
+$("exclude-lobby").onclick=()=>{if(run.canExclude){omit=!omit;$("exclude-lobby").setAttribute("aria-pressed",String(omit));table();hovering=focused=null;draw();}};
+let lastWidth=0;
+new ResizeObserver(([entry])=>{
+  const width=Math.round(entry.contentRect.width);
+  if(run&&width!==lastWidth){lastWidth=width;hovering=focused=null;draw();}
+}).observe($("graph"));
+const root=document.documentElement, systemTheme=matchMedia("(prefers-color-scheme: dark)");
+let manualTheme=null;
+function applyTheme(){
+  root.dataset.theme=manualTheme||(systemTheme.matches?"dark":"light");
+  $("theme").setAttribute("aria-label",t(root.dataset.theme==="dark"?"light":"dark"));
+}
+$("theme").onclick=()=>{manualTheme=root.dataset.theme==="dark"?"light":"dark";applyTheme();};
+systemTheme.addEventListener("change",applyTheme);
+function language(next){
+  lang=next;root.lang=next;document.title=t("title");
+  for(const n of document.querySelectorAll("[data-text]"))n.textContent=t(n.dataset.text);
+  for(const n of $("language").querySelectorAll("button"))n.setAttribute("aria-pressed",String(n.dataset.lang===next));
+  for(const [id,k] of [["file","file"],["other-file","otherFile"],["language","language"],["graph","chart"],["thresholds","thresholds"]])$(id).setAttribute("aria-label",t(k));
+  if(errorKey)$("error").textContent=t(errorKey);
+  hovering=focused=null;applyTheme();
+  tabs.setAttribute("aria-label",t("views"));
+  if(run){choices(course.value);switchView(tabs.dataset.view);}
+}
+$("language").onclick=e=>{const btn=e.target.closest("[data-lang]");if(btn)language(btn.dataset.lang);};
+language("en");

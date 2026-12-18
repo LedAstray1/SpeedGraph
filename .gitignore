@@ -1,0 +1,9 @@
+# Local and OS-specific files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.lnk
+
+# Personal runs and distribution archives
+*.lss
+*.zip
