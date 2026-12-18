@@ -4,9 +4,8 @@
   "private": true,
   "description": "Local LiveSplit speedrun analysis",
   "scripts": {
-    "web:build": "node scripts/prepare-web.mjs",
     "tauri": "tauri",
-    "check": "node --check app.js && node --check scripts/prepare-web.mjs"
+    "check": "node --check web/app.js"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1"

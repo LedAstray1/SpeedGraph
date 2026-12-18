@@ -5,12 +5,7 @@
   "version": "0.1.12",
   "identifier": "com.speedgraph.desktop",
   "build": {
-    "frontendDist": "../dist",
-    "beforeDevCommand": {
-      "script": "npm run web:build",
-      "wait": true
-    },
-    "beforeBuildCommand": "npm run web:build"
+    "frontendDist": "../web"
   },
   "app": {
     "windows": [
