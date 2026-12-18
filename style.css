@@ -307,3 +307,54 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 .delta-tooltip{display:grid;gap:4px}
 .delta-tooltip .tip-head b{color:var(--delta-color);font-variant-numeric:tabular-nums}
 @media(max-width:640px){.delta-controls{gap:6px 10px}.delta-controls select{font-size:.75rem;max-width:min(190px,52vw)}#delta-chart{margin-inline:7px}#delta-note{padding-inline:13px}}
+
+/* The cumulative and segment charts use the same plot gutters, grid and
+   restrained fills. Segment colors retain the existing gold/loss semantics. */
+#graph{--chart-axis:56px;padding:0 26px 12px 12px}
+#graph .graph-band{grid-template-columns:var(--chart-axis) minmax(0,1fr);margin:0;--height:230px}
+#graph .axis,#graph .bar-cell,#graph .course-caption{font-size:11px}
+#graph .axis span{right:8px;line-height:1.2}
+#graph .axis .axis-unit{top:5px}
+#graph .gridline.baseline{border-color:color-mix(in srgb,var(--soft) 70%,transparent)}
+#graph .course-divider{top:9%;height:83%;border-left:1px dashed var(--line);opacity:1}
+#graph .bar-cell .bar,#graph .bar-cell .bar.neg{
+  --bar-tone:var(--tone,var(--accent-strong));
+  left:50%;width:min(62%,44px);min-width:1px;min-height:2px;
+  transform:translateX(-50%);border:1px solid color-mix(in srgb,var(--bar-tone) 34%,transparent);
+  border-top:2px solid var(--bar-tone);border-radius:3px 3px 0 0;
+  background:color-mix(in srgb,var(--bar-tone) 17%,transparent);box-shadow:none;
+}
+#graph .bar-cell .bar.neg{
+  border-top:1px solid color-mix(in srgb,var(--bar-tone) 34%,transparent);
+  border-bottom:2px solid var(--bar-tone);border-radius:0 0 3px 3px;
+}
+#graph .bar-cell .bar.is-zero{
+  min-height:2px;height:2px;transform:translate(-50%,-1px);
+  border:0;border-radius:2px;background:var(--bar-tone);
+}
+#graph .bar-cell .bar-value{font-size:11px;font-weight:550;line-height:1.15}
+#graph .bar-cell .bar-value.gold-label{background:none;box-shadow:none;color:var(--gold);padding-inline:0;font-weight:650}
+#graph.is-inspecting .bar-cell.is-dim{opacity:.48}
+#graph .bar-cell.is-current .bar{
+  background:color-mix(in srgb,var(--bar-tone) 30%,transparent);filter:none;
+}
+#graph .bar-cell.is-current .bar.is-zero{background:var(--bar-tone)}
+#graph .bar-cell.is-current .plot::before{
+  content:"";position:absolute;left:50%;top:9%;height:83%;border-left:1px dashed var(--soft);
+  opacity:.65;pointer-events:none;
+}
+#graph .course-caption{padding-top:5px}
+#graph .course-caption.has-map-labels{padding-top:8px}
+#graph .map-label{font-size:11px;line-height:1.35}
+#graph .bar-cell:focus-visible{outline-offset:-2px}
+.chart-tooltip{display:grid;gap:2px}
+.chart-tooltip .tip-head b{white-space:nowrap}
+.chart-tooltip .tip-head b[class*="delta-"]{color:var(--delta-color);font-variant-numeric:tabular-nums}
+.tip-checkpoints{border-top:1px solid var(--line);margin-top:6px;padding-top:5px}
+.tip-checkpoint-label{color:var(--soft);font-size:.75rem;font-weight:600}
+.tip-checkpoints .tip-times{margin-top:2px}
+@media(max-width:640px){
+  #graph{--chart-axis:49px;padding-inline:7px 21px}
+  #graph .graph-band{--height:194px}
+  #graph .axis,#graph .bar-cell,#graph .course-caption,#graph .bar-cell .bar-value{font-size:10px}
+}

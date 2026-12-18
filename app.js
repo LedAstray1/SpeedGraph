@@ -5,8 +5,8 @@ const copy={
   ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Потери времени по картам",filter:"Курс на графике",splits:"Сплиты",lobby:"Без лобби",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
   en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timeloss by map",filter:"Chart course",splits:"Splits",lobby:"Exclude lobbies",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
 };
-Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Some checkpoints are missing in this comparison. Gaps are not estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
-Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"В сравнении отсутствуют некоторые отметки. Пропуски не оцениваются.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
+Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Cumulative split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Some checkpoints are missing in this comparison. Gaps are not estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
+Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Накопленное время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"В сравнении отсутствуют некоторые отметки. Пропуски не оцениваются.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
 let lang="en",errorKey=null;
 Object.assign(copy.ru,{title:"Таймсейвы LiveSplit",splitTime:"Сплит",segmentTime:"Время сегмента",bestSegment:"Лучший сегмент",delta:"Дельта",pb:"Личный рекорд",sumBest:"Сумма лучших",timeSave:"Потенциальный таймсейв",golds:"Голды"});
 Object.assign(copy.en,{title:"LiveSplit Timesaves",splitTime:"Split Time",segmentTime:"Segment Time",bestSegment:"Best Segment",delta:"Delta",pb:"Personal Best",sumBest:"Sum of Best",timeSave:"Potential Timesave",golds:"Golds"});
@@ -19,7 +19,7 @@ Object.assign(copy.en,{modePb:"Personal Best",modeBest:"Best Segments",modeAvg:"
 Object.assign(copy.ru,{route:"Сегмент",replaceOther:"Загрузить другой ран…"});
 Object.assign(copy.en,{route:"Segment",replaceOther:"Load another run…"});
 const modes={pb:"modePb",best:"modeBest",avg:"modeAvg",med:"modeMed",bst:"modeBst",other:"modeOther"};
-const modeLabel={pb:"pbSegment",best:"bestSegment",avg:"avg",med:"med",bst:"bestSplit",other:"modeOther"};
+const modeLabel={pb:"pbSegment",best:"bestSegment",avg:"avg",med:"med",bst:"bestSplit",other:"modeOther",previous:"previousPBSegment"};
 let compare="pb",against="best";
 const t=k=>copy[lang][k]??k;
 const groupName=g=>g.labelKey?t(g.labelKey):g.name;
@@ -435,6 +435,7 @@ let pin=null, hovering=null, focused=null;
 function highlight(){
   const threshold=hovering??focused??pin;
   const selected=hovering!==null?null:activeTip;
+  $("graph").classList.toggle("is-inspecting",!!selected);
   for(const btn of $("graph").querySelectorAll(".bar-cell")) {
     const matches=threshold==="gold"?btn.dataset.gold==="true":btn.dataset.delta!==""&&Number(btn.dataset.delta)>threshold*UNIT;
     btn.classList.toggle("is-dim",selected?btn!==selected:threshold!==null&&!matches);
@@ -483,34 +484,48 @@ function placeInteractiveTip(right,top,left=right){
   tooltip.style.left=Math.max(pad,Math.min(right+gap+w<=innerWidth-pad?right+gap:left-w-gap,innerWidth-w-pad))+"px";
   tooltip.style.top=Math.max(pad,Math.min(top,innerHeight-h-pad))+"px";
 }
+// Both charts share one tooltip format. These are per-segment times, while
+// the optional checkpoint section keeps cumulative split times distinct.
+function chartTooltip(name,label,labelClass,index,modeOrder,checkpoint=null){
+  const detail=el("div",undefined,"chart-tooltip"+(checkpoint?" delta-tooltip":""));
+  const header=el("div",undefined,"tip-head");
+  header.append(el("strong",name),el("b",label,labelClass));
+  const times=el("dl",undefined,"tip-times");
+  for(const mode of new Set(modeOrder)){
+    const segment=comparisonSeries(run,mode)?.[index]?.segment??null;
+    times.append(el("dt",t(modeLabel[mode])),el("dd",duration(segment)));
+  }
+  detail.append(header,times);
+  if(checkpoint){
+    const section=el("div",undefined,"tip-checkpoints");
+    section.append(el("p",t("cumulativeSplit"),"tip-checkpoint-label"));
+    const values=el("dl",undefined,"tip-times");
+    values.append(el("dt",t("currentPB")),el("dd",duration(checkpoint.current)),
+      el("dt",deltaSelect.selectedOptions[0].textContent),el("dd",duration(checkpoint.reference)));
+    section.append(values);detail.append(section);
+  }
+  return detail;
+}
 function showTip(btn,r,point){
   cancelTipClose();
-  if(groupTipCell||activeWarning)hideTip();
-  let fresh=false;
-  if(activeTip!==btn){
-    fresh=true;
-    tooltip.classList.remove("is-interactive");tooltip.setAttribute("role","tooltip");tooltip.removeAttribute("aria-label");
-    const header=el("div",undefined,"tip-head");
+  if(groupTipCell||activeWarning||tooltip.classList.contains("is-interactive"))hideTip();
+  if(activeTip!==btn||tooltip.hidden){
     const label=deltaText(r);
-    header.append(el("strong",r.name),el("b",label+(r.delta===null||label===t("gold")?"":" "+t("seconds")),"colored "+tone(r)));
-    const times=el("dl",undefined,"tip-times");
-    for(const mode of new Set([compare,against,"pb","best","avg"])){
-      times.append(el("dt",t(modeLabel[mode])),el("dd",duration(r.values[mode])));
-    }
-    tooltip.replaceChildren(header,times);
-    const w=(!omit||!lobby(r))?volatility(run,[r.i]):null;
-    if(w){tooltip.append(warningDetails(w));setInteractiveTip();}
+    tooltip.replaceChildren(chartTooltip(r.name,label+(r.delta===null||label===t("gold")?"":" "+t("seconds")),"colored "+tone(r),r.i,[compare,against,"pb","best","avg"]));
     tooltip.hidden=false;activeTip=btn;highlight();
   }
   const rect=btn.getBoundingClientRect();
   const x=point?.clientX??(rect.left+rect.width/2);
   const y=point?.clientY??((btn.querySelector(".bar-value")||btn).getBoundingClientRect().top);
-  if(tooltip.classList.contains("is-interactive")){if(fresh)placeInteractiveTip(x,y);}else placeTip(x,y);
+  placeTip(x,y);
 }
 function placeTip(x,y){
-  const pad=8, gap=12, w=tooltip.offsetWidth,h=tooltip.offsetHeight;
-  tooltip.style.left=Math.max(pad,Math.min(x+gap,innerWidth-w-pad))+"px";
-  tooltip.style.top=Math.max(pad,y+gap+h<=innerHeight-pad?y+gap:y-h-gap)+"px";
+  const pad=8,gap=12;
+  // Measure independently of the previous anchor, then flip at viewport edges.
+  tooltip.style.left="0px";tooltip.style.top="0px";
+  const w=tooltip.offsetWidth,h=tooltip.offsetHeight,viewport=document.documentElement;
+  tooltip.style.left=Math.max(pad,Math.min(x+gap+w<=viewport.clientWidth-pad?x+gap:x-gap-w,viewport.clientWidth-w-pad))+"px";
+  tooltip.style.top=Math.max(pad,Math.min(y+gap+h<=viewport.clientHeight-pad?y+gap:y-gap-h,viewport.clientHeight-h-pad))+"px";
 }
 window.addEventListener("scroll",hideTip,{passive:true});
 window.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip();});
@@ -518,13 +533,12 @@ function draw(){
   const group=course.value===""?null:run.groups[Number(course.value)];
   const list=group?computed.slice(group.first,group.last+1):computed;
   const graph=$("graph");
-  const rawMax=list.reduce((m,r)=>Math.max(m,r.delta??0),UNIT)/UNIT, rawMin=list.reduce((m,r)=>Math.min(m,r.delta??0),0)/UNIT;
-  const range=(rawMax-rawMin)/4, base=10**Math.floor(Math.log10(range));
-  const step=([1,2,2.5,5,10].find(n=>n*base>=range)||10)*base;
-  const max=Math.ceil(rawMax/step)*step,min=Math.floor(rawMin/step)*step;
-  const pos=v=>8+(max-v)/(max-min)*84;
+  const scale=deltaScale(list), {min,max}=scale;
+  const pos=v=>9+(max-v)/(max-min)*83;
   const zero=pos(0);
-  const slot=(graph.clientWidth-61)/Math.max(1,list.length);
+  const style=getComputedStyle(graph);
+  const axisWidth=parseFloat(style.getPropertyValue("--chart-axis"))||56;
+  const slot=(graph.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-axisWidth)/Math.max(1,list.length);
   const fullNames=(!!group||!run.groups.length)&&list.length<=10&&slot>60;
   const blocks=(group?[group]:run.groups.length?run.groups:[{first:0,last:computed.length-1}]).map(g=>({
     items:computed.slice(g.first,g.last+1),label:groupName(g)||""
@@ -536,10 +550,9 @@ function draw(){
    const band=el("div",undefined,"graph-band"), axis=el("div",undefined,"axis"), strip=el("div",undefined,"plot-strip");
    strip.style.setProperty("--bars",packed.length);
    const unit=el("span",t("seconds"),"axis-unit");axis.append(unit);
-   const steps=Math.round((max-min)/step);
-   for(let j=0;j<=steps;j++){
-    const v=min+j*step, y=pos(v)+"%";
-    const tick=el("span",String(Number(v.toFixed(5)))), line=el("span",undefined,"gridline"+(Math.abs(v)<1e-8?" baseline":""));
+   for(const v of scale.ticks){
+    const y=pos(v)+"%";
+    const tick=el("span",deltaAxisLabel(v)), line=el("span",undefined,"gridline"+(Math.abs(v)<1e-8?" baseline":""));
     tick.style.top=y;line.style.top="calc(var(--height) * "+pos(v)/100+")";axis.append(tick);strip.append(line);
    }
    let start=0;
@@ -559,28 +572,25 @@ function draw(){
       const bar=el("span",undefined,"bar"+(r.delta<0?" neg":""));
       bar.style.setProperty("--y",Math.min(zero,end)+"%");
       bar.style.setProperty("--h",Math.abs(end-zero)+"%");
-      if(Math.abs(r.delta)<5000){bar.style.height="2px";bar.style.transform="translateY(-2px)";}
+      if(Math.abs(r.delta)<5000)bar.classList.add("is-zero");
       plot.append(bar);
-      if(slot>=15){
-        const n=Math.abs(r.delta)/UNIT, digits=slot>=25?2:slot>=19||n<10?1:0;
+      if(slot>=20){
+        const n=Math.abs(r.delta)/UNIT, digits=slot>=37?2:slot>=26||n<10?1:0;
         const label=against==="best"&&Math.abs(r.delta)<5000?t("gold"):(r.delta<0?"−":"")+n.toFixed(digits);
         const number=el("span",label,"bar-value"+(r.delta<0?" below":"")+(isGold(r.goldDiff)?" colored":"")+(label===t("gold")?" gold-label":""));
         number.style.setProperty("--label-y",end+"%");
-        if(slot<25)number.style.fontSize="10px";
+        if(slot<30)number.style.fontSize="10px";
         plot.append(number);
       }
     }
     btn.append(plot);
-    if(fullNames){
-      const w=(!omit||!lobby(r))?volatility(run,[r.i]):null;
-      btn.append(el("span",r.name+(w?" ⚠️":""),"map-label"));
-    }
+    if(fullNames)btn.append(el("span",r.name,"map-label"));
+    btn.addEventListener("pointerenter",e=>showTip(btn,r,e));
     btn.addEventListener("pointermove",e=>showTip(btn,r,e));
     btn.addEventListener("focus",()=>showTip(btn,r));
     btn.addEventListener("click",e=>showTip(btn,r,e.detail?e:undefined));
     btn.addEventListener("pointerleave",()=>{if(activeTip===btn)deferTipClose();});
     btn.addEventListener("blur",()=>{if(activeTip===btn)deferTipClose();});
-    btn.addEventListener("keydown",e=>focusTipInfo(e,btn));
     return btn;
     }));
     if(block.label){
@@ -731,19 +741,11 @@ function renderDeltaGraph(){
     const show=e=>{
       if(active!==marker||tooltip.hidden||!tooltip.querySelector(".delta-tooltip")){hideTip();active?.classList.remove("active");active=marker;marker.classList.add("active");
         guide.setAttribute("visibility","visible");guide.setAttribute("x1",x(p.i));guide.setAttribute("x2",x(p.i));
-        const detail=el("div",undefined,"delta-tooltip "+cls),head=el("div",undefined,"tip-head"),times=el("dl",undefined,"tip-times");
-        head.append(el("strong",p.name),el("b",delta(p.delta)+" "+t("seconds")));
-        times.append(el("dt",t("currentPB")),el("dd",duration(p.current)),el("dt",deltaSelect.selectedOptions[0].textContent),el("dd",duration(p.reference)));
-        detail.append(head,times);tooltip.replaceChildren(detail);tooltip.hidden=false;
+        tooltip.replaceChildren(chartTooltip(p.name,delta(p.delta)+" "+t("seconds"),cls,p.i,["pb",deltaComparison,"best","avg"],p));
+        tooltip.hidden=false;
       }
       const box=marker.getBoundingClientRect();
-      // Reset the fixed element's position before measuring its natural width.
-      // Position to the left of the pointer when there is no room on the right.
-      const px=e?.clientX??box.right,py=e?.clientY??box.top,pad=8,gap=12;
-      tooltip.style.left="0px";tooltip.style.top="0px";
-      const width=tooltip.offsetWidth,height=tooltip.offsetHeight,viewport=document.documentElement;
-      tooltip.style.left=Math.max(pad,Math.min(px+gap+width<=viewport.clientWidth-pad?px+gap:px-gap-width,viewport.clientWidth-width-pad))+"px";
-      tooltip.style.top=Math.max(pad,Math.min(py+gap+height<=viewport.clientHeight-pad?py+gap:py-gap-height,viewport.clientHeight-height-pad))+"px";
+      placeTip(e?.clientX??box.right,e?.clientY??box.top);
     };
     marker.onpointerenter=marker.onpointermove=marker.onfocus=show;
     marker.onclick=show;
