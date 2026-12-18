@@ -25,10 +25,10 @@ const graphLabels={
   en:{pb:"PB",best:"Best",avg:"Average",med:"Median",bst:"Best Split Times",other:"Other Run",previous:"Previous PB"},
   ru:{pb:"PB",best:"Лучшее",avg:"Среднее",med:"Медиана",bst:"Лучшие сплиты",other:"Другой ран",previous:"Предыдущий PB"}
 };
-const graphLabel=key=>graphLabels[lang][key]??t(modeLabel[key]);
+const graphLabel=key=>graphLabels[lang]?.[key]??graphLabels.en[key]??t(modeLabel[key]);
 
 let compare="pb",against="best";
-const t=k=>copy[lang][k]??k;
+const t=k=>copy[lang]?.[k]??copy.en[k]??k;
 const groupName=g=>g.labelKey?t(g.labelKey):g.name;
 Object.assign(copy.en,{bestFullSplit:"Best full split",currentFullSplit:"Current full split"});
 Object.assign(copy.ru,{bestFullSplit:"Лучшее время сплита",currentFullSplit:"Текущее время сплита"});
@@ -219,6 +219,7 @@ const isGold=n=>n!==null&&n<5000;
 const deltaText=r=>against==="best"&&r.delta!==null&&Math.abs(r.delta)<5000?t("gold"):delta(r.delta);
 function tone(r,order=["med","avg"]){
   if(isGold(r.goldDiff))return "gold";
+  if(r.delta!==null&&r.delta<0)return "timesave";
   if(r.goldDiff===null)return "loss-0";
   const {best,med,avg}=r.values;
   const typical=order.map(k=>r.values[k]).find(n=>n!==null&&n-best>=5000);
@@ -477,10 +478,10 @@ function thresholds(list){
   }));
 }
 const tooltip=$("tooltip");
-let activeTip=null,groupTipCell=null,activeWarning=null,tipCloseTimer=null;
+let activeTip=null,groupTipCell=null,activeWarning=null,tipCloseTimer=null,resetDeltaInspection=null;
 function cancelTipClose(){clearTimeout(tipCloseTimer);tipCloseTimer=null;}
 function setInteractiveTip(){tooltip.classList.add("is-interactive");tooltip.setAttribute("role","dialog");tooltip.setAttribute("aria-label",lang==="ru"?"Нестабильный сплит":"Inconsistent split");}
-function hideTip(){cancelTipClose();tooltip.hidden=true;tooltip.classList.remove("is-interactive");tooltip.setAttribute("role","tooltip");tooltip.removeAttribute("aria-label");groupTipCell=null;activeWarning=null;if(activeTip){activeTip=null;highlight();}}
+function hideTip(){resetDeltaInspection?.();cancelTipClose();tooltip.hidden=true;tooltip.classList.remove("is-interactive");tooltip.setAttribute("role","tooltip");tooltip.removeAttribute("aria-label");groupTipCell=null;activeWarning=null;if(activeTip){activeTip=null;highlight();}}
 function deferTipClose(){
   cancelTipClose();
   if(!tooltip.classList.contains("is-interactive")){hideTip();return;}
@@ -746,6 +747,14 @@ function deltaAxisLabel(seconds){
   if(!n)return "0";
   return (seconds<0?"−":"+")+String(n);
 }
+// Compact signed labels, with clock notation once the absolute delta reaches a minute.
+function deltaPointLabel(ticks){
+  const seconds=Math.abs(ticks)/UNIT, tenths=Math.round(seconds*10);
+  const sign=tenths===0?"":ticks<0?"−":"+";
+  if(tenths<600)return sign+(tenths/10).toFixed(1);
+  const whole=Math.round(seconds);
+  return sign+Math.floor(whole/60)+":"+String(whole%60).padStart(2,"0");
+}
 const deltaColor=n=>n<0?"delta-ahead":n>0?"delta-behind":"delta-even";
 function renderDeltaGraph(){
   if(!run||$("workspace").hidden)return;
@@ -754,6 +763,7 @@ function renderDeltaGraph(){
   const points=cumulativePoints(run,deltaComparison),valid=points.filter(p=>p.delta!==null);
   const startPoint={i:-1,delta:0};
   const note=$("delta-note");
+  resetDeltaInspection=null;
   deltaChart.replaceChildren();
   note.classList.toggle("is-empty-graph",!valid.length);
   const message=!valid.length?t(deltaComparison==="previous"&&!run.previousPB?"previousMissing":"deltaUnavailable"):valid.length<points.length?t("deltaPartial"):"";
@@ -809,11 +819,18 @@ function renderDeltaGraph(){
   }
   const areas=add("g",{"aria-hidden":"true"}),lines=add("g",{"aria-hidden":"true"});
   const sequence=[startPoint,...points];
+  // Track the marker, its label and incoming line/area pieces as one selection.
+  const inspectionItems=new Map();
+  function registerInspection(index,...items){
+    if(!inspectionItems.has(index))inspectionItems.set(index,[]);
+    inspectionItems.get(index).push(...items);
+  }
   // Split a crossing at y=0 so the colors always represent actual time gained/lost.
-  function piece(ax,ad,bx,bd){
+  function piece(ax,ad,bx,bd,to){
     const cls=deltaColor(ad||bd);
-    add("path",{d:`M${ax} ${zero} L${ax} ${y(ad)} L${bx} ${y(bd)} L${bx} ${zero} Z`,class:"delta-area "+cls},"",areas);
-    add("path",{d:`M${ax} ${y(ad)} L${bx} ${y(bd)}`,class:"delta-line "+cls},"",lines);
+    const area=add("path",{d:`M${ax} ${zero} L${ax} ${y(ad)} L${bx} ${y(bd)} L${bx} ${zero} Z`,class:"delta-area "+cls},"",areas);
+    const line=add("path",{d:`M${ax} ${y(ad)} L${bx} ${y(bd)}`,class:"delta-line "+cls},"",lines);
+    registerInspection(to,area,line);
   }
   for(let j=1;j<sequence.length;j++){
     const a=sequence[j-1],b=sequence[j];
@@ -821,21 +838,28 @@ function renderDeltaGraph(){
     const ax=x(a.i),bx=x(b.i);
     if((a.delta<0&&b.delta>0)||(a.delta>0&&b.delta<0)){
       const cx=ax+(bx-ax)*(-a.delta)/(b.delta-a.delta);
-      piece(ax,a.delta,cx,0);piece(cx,0,bx,b.delta);
-    }else piece(ax,a.delta,bx,b.delta);
+      piece(ax,a.delta,cx,0,b.i);piece(cx,0,bx,b.delta,b.i);
+    }else piece(ax,a.delta,bx,b.delta,b.i);
   }
   const guide=add("line",{class:"delta-crosshair",x1:left,x2:left,y1:top,y2:bottom,visibility:"hidden"});
-  let active=null;
-  const clear=()=>{
-    active?.classList.remove("active");active=null;
-    guide.setAttribute("visibility","hidden");hideTip();
+  let active=null,activeItems=[];
+  resetDeltaInspection=()=>{
+    for(const item of activeItems)item.classList.remove("active");
+    activeItems=[];active=null;
+    svg.classList.remove("is-inspecting");
+    guide.setAttribute("visibility","hidden");
   };
+  const clear=()=>hideTip();
   for(const p of valid){
     const cls=p.gold?"delta-gold":deltaColor(p.delta),status=t(p.delta<0?"ahead":p.delta>0?"behind":"even");
     const marker=add("circle",{cx:x(p.i),cy:y(p.delta),r:p.gold?(points.length>60?3.5:4.5):(points.length>60?2.5:3.5),class:"delta-point "+cls,tabindex:0,
       "aria-label":p.name+" · "+(p.gold?t("gold")+" · ":"")+status+" "+delta(p.delta)+" "+t("seconds")+" · "+t("currentPB")+" "+duration(p.current)+" · "+deltaSelect.selectedOptions[0].textContent+" "+duration(p.reference)});
+    registerInspection(p.i,marker);
     const show=e=>{
-      if(active!==marker||tooltip.hidden||!tooltip.querySelector(".delta-tooltip")){hideTip();active?.classList.remove("active");active=marker;marker.classList.add("active");
+      if(active!==marker||tooltip.hidden||!tooltip.querySelector(".delta-tooltip")){hideTip();active=marker;
+        activeItems=inspectionItems.get(p.i)||[marker];
+        for(const item of activeItems)item.classList.add("active");
+        svg.classList.add("is-inspecting");
         guide.setAttribute("visibility","visible");guide.setAttribute("x1",x(p.i));guide.setAttribute("x2",x(p.i));
         tooltip.replaceChildren(chartTooltip(p.name,(p.gold?t("gold")+" · ":"")+delta(p.delta)+" "+t("seconds"),cls,p.i,["pb",deltaComparison,"best"],p));
         tooltip.hidden=false;
@@ -846,6 +870,23 @@ function renderDeltaGraph(){
     marker.onpointerenter=marker.onpointermove=marker.onfocus=show;
     marker.onclick=show;
     marker.onpointerleave=marker.onblur=()=>{if(active===marker)clear();};
+  }
+  // Prefer labels directly above their checkpoints. On dense runs, try a
+  // second height before omitting only the labels that would collide.
+  const valueLabels=add("g",{"aria-hidden":"true",class:"delta-value-labels"});
+  const fontSize=width<600?9:10,visibleLabels=[];
+  for(const p of valid){
+    const text=deltaPointLabel(p.delta),half=text.length*fontSize*.34+2;
+    const cx=Math.max(left+half,Math.min(right-half,x(p.i)));
+    const py=y(p.delta);
+    const boxAt=baseline=>({left:cx-half,right:cx+half,top:baseline-fontSize-2,bottom:baseline+2});
+    for(const baseline of [py-10,py-22]){
+      if(baseline<fontSize+2)continue;
+      const box=boxAt(baseline);
+      if(visibleLabels.some(b=>box.left<b.right+3&&box.right>b.left-3&&box.top<b.bottom+2&&box.bottom>b.top-2))continue;
+      registerInspection(p.i,add("text",{x:cx,y:baseline,"text-anchor":"middle",class:"delta-value"},text,valueLabels));
+      visibleLabels.push(box);break;
+    }
   }
   // Hover anywhere in the plot (including between tiny points) selects the
   // nearest checkpoint, without bridging gaps with fabricated line values.
@@ -983,8 +1024,8 @@ function renderHistory(){
   const defs=add("defs",{});
   const clip=add("clipPath",{id:"history-clip"},null,defs);
   const gradient=add("linearGradient",{id:"history-fill",x1:"0",x2:"0",y1:"0",y2:"1"},null,defs);
-  add("stop",{offset:"0","stop-color":"var(--accent)","stop-opacity":.17},null,gradient);
-  add("stop",{offset:"1","stop-color":"var(--accent)","stop-opacity":.025},null,gradient);
+  add("stop",{offset:"0","stop-color":"var(--save-color)","stop-opacity":.17},null,gradient);
+  add("stop",{offset:"1","stop-color":"var(--save-color)","stop-opacity":.025},null,gradient);
   add("rect",{x:left-8,y:0,width:right-left+16,height:bottom+9},null,clip);
   const plot=add("g",{"clip-path":"url(#history-clip)"});
   const path=visible.map((r,i)=>`${i?"L":"M"}${x(r)} ${y(r)}`).join(" ");
@@ -1150,22 +1191,95 @@ new ResizeObserver(([entry])=>{
   if(run&&width&&width!==lastWidth&&!$("workspace").hidden){lastWidth=width;hovering=focused=null;draw();}
 }).observe($("graph"));
 const root=document.documentElement, systemTheme=matchMedia("(prefers-color-scheme: dark)");
-let manualTheme=null;
-function applyTheme(){
-  root.dataset.theme=manualTheme||(systemTheme.matches?"dark":"light");
-  $("theme").setAttribute("aria-label",t(root.dataset.theme==="dark"?"light":"dark"));
+Object.assign(copy.en,{languageName:"English",settings:"Settings",closeSettings:"Close settings",theme:"Theme",system:"System",lightTheme:"Light",darkTheme:"Dark",graphColors:"Graph colors",saveColor:"Timesave",lossColor:"Timeloss",resetColors:"Reset colors",red:"Red",orange:"Orange",yellow:"Yellow",green:"Green",cyan:"Cyan",blue:"Blue",violet:"Violet"});
+Object.assign(copy.ru,{languageName:"Русский",settings:"Настройки",closeSettings:"Закрыть настройки",theme:"Тема",system:"Системная",lightTheme:"Светлая",darkTheme:"Тёмная",graphColors:"Цвета графиков",saveColor:"Таймсейв",lossColor:"Таймлосс",resetColors:"Сбросить цвета",red:"Красный",orange:"Оранжевый",yellow:"Жёлтый",green:"Зелёный",cyan:"Голубой",blue:"Синий",violet:"Фиолетовый"});
+// Accessible theme-specific shades, not arbitrary color inputs.
+const palette={
+  red:{dark:"#f68a84",light:"#b43b35"},
+  orange:{dark:"#ffad6e",light:"#9c4b13"},
+  yellow:{dark:"#f5de76",light:"#806200"},
+  green:{dark:"#65fa97",light:"#087d35"},
+  cyan:{dark:"#69d8f1",light:"#08748d"},
+  blue:{dark:"#83aaff",light:"#2559b0"},
+  violet:{dark:"#c4a1ff",light:"#7443b1"}
+};
+const preferences={theme:"system",language:"en",save:"green",loss:"red"};
+const preferenceKey="speedgraph.preferences";
+try{
+  const saved=JSON.parse(localStorage.getItem(preferenceKey)||"{}")||{};
+  if(["system","light","dark"].includes(saved.theme))preferences.theme=saved.theme;
+  if(Object.hasOwn(copy,saved.language))preferences.language=saved.language;
+  if(Object.hasOwn(palette,saved.save))preferences.save=saved.save;
+  if(Object.hasOwn(palette,saved.loss))preferences.loss=saved.loss;
+  if(preferences.save===preferences.loss)preferences.loss=preferences.save==="red"?"green":"red";
+}catch{}
+function persistPreferences(){
+  try{localStorage.setItem(preferenceKey,JSON.stringify(preferences));}catch{}
 }
-$("theme").onclick=()=>{manualTheme=root.dataset.theme==="dark"?"light":"dark";applyTheme();};
+function applyColors(){
+  const theme=root.dataset.theme;
+  for(const kind of ["save","loss"]){
+    root.style.setProperty("--"+kind+"-color",palette[preferences[kind]][theme]);
+    $(kind+"-color-name").textContent=t(preferences[kind]);
+    for(const button of $(kind+"-colors").children){
+      button.style.setProperty("--swatch",palette[button.dataset.color][theme]);
+      button.setAttribute("aria-pressed",String(button.dataset.color===preferences[kind]));
+    }
+  }
+  root.dataset.customColors=String(preferences.save!=="green"||preferences.loss!=="red");
+  // Cyan and warm hues must blend via blue/purple, not via green.
+  const warm=new Set(["red","orange","yellow"]);
+  root.dataset.rampDirection=preferences.save==="cyan"&&warm.has(preferences.loss)?"cool-forward":
+    preferences.loss==="cyan"&&warm.has(preferences.save)?"cool-backward":"shortest";
+}
+function buildPalettes(){
+  for(const kind of ["save","loss"]){
+    const group=$(kind+"-colors");
+    group.replaceChildren(...Object.keys(palette).map(color=>{
+      const button=el("button",undefined,"color-option");
+      button.type="button";button.dataset.color=color;
+      button.setAttribute("aria-label",t(color));button.title=t(color);
+      button.onclick=()=>{
+        const other=kind==="save"?"loss":"save";
+        // If the opposite color is selected, swap the two to keep them distinct.
+        if(preferences[other]===color)preferences[other]=preferences[kind];
+        preferences[kind]=color;persistPreferences();applyColors();
+      };
+      return button;
+    }));
+  }
+}
+function applyTheme(){
+  root.dataset.theme=preferences.theme==="system"?(systemTheme.matches?"dark":"light"):preferences.theme;
+  for(const button of $("theme").children)button.setAttribute("aria-pressed",String(button.dataset.themeChoice===preferences.theme));
+  applyColors();
+}
+$("theme").onclick=e=>{
+  const button=e.target.closest("[data-theme-choice]");
+  if(button){preferences.theme=button.dataset.themeChoice;persistPreferences();applyTheme();}
+};
 systemTheme.addEventListener("change",applyTheme);
+$("reset-colors").onclick=()=>{preferences.save="green";preferences.loss="red";persistPreferences();applyColors();};
+const settingsDialog=$("settings-dialog");
+$("settings-open").onclick=()=>{ $("tooltip").hidden=true;settingsDialog.showModal(); };
+$("settings-close").onclick=()=>settingsDialog.close();
+settingsDialog.addEventListener("click",e=>{if(e.target===settingsDialog)settingsDialog.close();});
+settingsDialog.addEventListener("close",()=> $("settings-open").focus());
 function language(next){
-  lang=next;root.lang=next;document.title=t("title");
+  lang=next;preferences.language=next;root.lang=next;document.title=t("title");
   for(const n of document.querySelectorAll("[data-text]"))n.textContent=t(n.dataset.text);
-  for(const n of $("language").querySelectorAll("button"))n.setAttribute("aria-pressed",String(n.dataset.lang===next));
-  for(const [id,k] of [["file","file"],["other-file","otherFile"],["language","language"],["graph","chart"],["thresholds","thresholds"],["delta-comparison","deltaComparison"]])$(id).setAttribute("aria-label",t(k));
+  $("language").value=next;
+  for(const [id,k] of [["file","file"],["other-file","otherFile"],["graph","chart"],["thresholds","thresholds"],["delta-comparison","deltaComparison"],["language","language"],["settings-open","settings"],["settings-close","closeSettings"]])$(id).setAttribute("aria-label",t(k));
+  $("settings-open").title=t("settings");$("settings-close").title=t("closeSettings");
   if(errorKey)$("error").textContent=t(errorKey);
-  hovering=focused=null;applyTheme();
+  hovering=focused=null;buildPalettes();applyTheme();
   tabs.setAttribute("aria-label",t("views"));
   if(run){choices(course.value);switchView(tabs.dataset.view);}
 }
-$("language").onclick=e=>{const btn=e.target.closest("[data-lang]");if(btn)language(btn.dataset.lang);};
-language("en");
+// Add a language dictionary with its native languageName to extend the selector.
+$("language").replaceChildren(...Object.entries(copy).map(([code,strings])=>{
+  const option=el("option",strings.languageName||code);
+  option.value=code;option.lang=code;return option;
+}));
+$("language").onchange=()=>{const next=$("language").value;if(Object.hasOwn(copy,next)){language(next);persistPreferences();}};
+language(preferences.language);
