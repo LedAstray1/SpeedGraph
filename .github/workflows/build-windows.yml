@@ -1,8 +1,6 @@
 name: Build Windows
 
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -54,6 +52,7 @@ jobs:
           Copy-Item $standalone "artifacts/SpeedGraph.exe"
           $installers | Copy-Item -Destination artifacts/
           Copy-Item LICENSE "artifacts/Inter-font-license.txt"
+          Copy-Item files/Manrope-LICENSE.txt "artifacts/Manrope-font-license.txt"
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v7

@@ -4,7 +4,7 @@
 
 ## Готовая версия для Windows
 
-После отправки изменений в ветку `main` или `master`, GitHub Actions запускает сборку **Build Windows** для Windows x64. Также её можно запустить вручную через Actions → Build Windows → Run workflow.
+Сборка **Build Windows** для Windows x64 запускается только вручную: Actions → Build Windows → Run workflow. Коммиты и push не запускают сборку автоматически.
 
 1. После завершения сборки откройте её страницу.
 2. В разделе **Artifacts** скачайте **SpeedGraph-Windows-x64**.
@@ -48,4 +48,4 @@ npm run tauri build
 - `src-tauri/` — Rust, настройки окон и установщика.
 - `.github/workflows/build-windows.yml` — автоматическая сборка Windows.
 
-`LICENSE` относится к шрифту Inter. Персональные файлы .lss и сгенерированные файлы сборки исключены из Git.
+Интерфейс использует локальный шрифт Manrope (`files/Manrope-LICENSE.txt`); `LICENSE` относится к сохранённому шрифту Inter. Персональные файлы .lss и сгенерированные файлы сборки исключены из Git.

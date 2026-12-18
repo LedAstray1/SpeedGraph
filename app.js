@@ -12,8 +12,8 @@ Object.assign(copy.ru,{gold:"Голд",meanLoss:"Средняя потеря"});
 Object.assign(copy.en,{gold:"Gold",meanLoss:"Average loss"});
 Object.assign(copy.ru,{compare:"Compare",against:"Against",avg:"Средний сегмент",med:"Медианный сегмент",bestSplit:"Лучшие сплиты",pbSegment:"Сегмент в PB",difference:"Разница",missingPair:n=>"Не хватает данных для сравнения: "+n+" сегм. Пропуски не считаются нулями."});
 Object.assign(copy.en,{compare:"Compare",against:"Against",avg:"Average Segment",med:"Median Segment",bestSplit:"Best Split Times",pbSegment:"PB Segment",difference:"Difference",missingPair:n=>"Comparison data is missing for "+n+" segments. Missing values are not counted as zero."});
-Object.assign(copy.ru,{compare:"Сравнить",against:"С чем",modePb:"Личный рекорд",modeBest:"Лучшие сегменты",modeAvg:"Средние сегменты",modeMed:"Медианные сегменты",modeBst:"Лучшие сплиты",modeOther:"Личный рекорд другого рана",otherRun:"Другой ран",otherFile:"Файл другого забега",otherHelp:"Сначала открой основной файл .lss.",routeMismatch:"У файлов разные карты или порядок сплитов. Выбери другой забег по тому же маршруту.",sameRun:"В этом файле тот же личный рекорд, что и в основном. Выбери другой забег.",otherMissing:"В другом файле нет личного рекорда в Game Time."});
-Object.assign(copy.en,{modePb:"Personal Best",modeBest:"Best Segments",modeAvg:"Average",modeMed:"Median",modeBst:"Best Split Times",modeOther:"Other Run PB",otherRun:"Other Run",otherFile:"Other LiveSplit file",otherHelp:"Open the main .lss file first.",routeMismatch:"The maps or split order differ. Choose another run on the same route.",sameRun:"This file has the same Personal Best as the main file. Choose a different run.",otherMissing:"The other file has no Personal Best in Game Time."});
+Object.assign(copy.ru,{compare:"Сравнить",against:"С чем",modePb:"Личный рекорд",modeBest:"Лучшие сегменты",modeAvg:"Средние сегменты",modeMed:"Медианные сегменты",modeBst:"Лучшие сплиты",modeOther:"Другой ран",otherRun:"Другой ран",otherFile:"Файл другого забега",otherHelp:"Сначала открой основной файл .lss.",routeMismatch:"У файлов разные карты или порядок сплитов. Выбери другой забег по тому же маршруту.",sameRun:"В этом файле тот же личный рекорд, что и в основном. Выбери другой забег.",otherMissing:"В другом файле нет личного рекорда в Game Time."});
+Object.assign(copy.en,{modePb:"Personal Best",modeBest:"Best Segments",modeAvg:"Average",modeMed:"Median",modeBst:"Best Split Times",modeOther:"Other Run",otherRun:"Other Run",otherFile:"Other LiveSplit file",otherHelp:"Open the main .lss file first.",routeMismatch:"The maps or split order differ. Choose another run on the same route.",sameRun:"This file has the same Personal Best as the main file. Choose a different run.",otherMissing:"The other file has no Personal Best in Game Time."});
 Object.assign(copy.ru,{route:"Сегмент",replaceOther:"Загрузить другой ран…"});
 Object.assign(copy.en,{route:"Segment",replaceOther:"Load another run…"});
 const modes={pb:"modePb",best:"modeBest",avg:"modeAvg",med:"modeMed",bst:"modeBst",other:"modeOther"};
@@ -21,6 +21,11 @@ const modeLabel={pb:"pbSegment",best:"bestSegment",avg:"avg",med:"med",bst:"best
 let compare="pb",against="best";
 const t=k=>copy[lang][k]??k;
 const groupName=g=>g.labelKey?t(g.labelKey):g.name;
+Object.assign(copy.en,{bestFullSplit:"Best full split",currentFullSplit:"Current full split"});
+Object.assign(copy.ru,{bestFullSplit:"Лучшее время сплита",currentFullSplit:"Текущее время сплита"});
+function canExcludeLobbies(game,...categories){
+  return /^portal\s*2$/i.test(game.trim())&&categories.some(c=>/^(?:cooperative game|solo co[\s\-–—]?op)$/i.test((c||"").trim()));
+}
 const brackets=new Map(["()","[]","{}","<>","（）","［］","｛｝","〈〉","《》","「」","『』","【】","〔〕","〖〗","〘〙","〚〛","⟨⟩","⟦⟧","⟪⟫","⦃⦄","❨❩","❪❫","❬❭","❮❯","❰❱","❲❳","❴❵","«»","‹›"].map(pair=>[...pair]));
 function cleanName(text){
   const expected=[], spans=[];
@@ -80,7 +85,7 @@ function readRun(xml,onlyPB=false) {
   const game=value(root,"GameName")||"LiveSplit", category=value(root,"CategoryName");
   const attemptNodes=onlyPB?[]:Array.from(child(root,"AttemptHistory")?.children||[]).filter(n=>n.localName==="Attempt"&&n.hasAttribute("id"));
   const attempts=attemptNodes.map(n=>Number(n.getAttribute("id"))).filter(Number.isSafeInteger);
-  const parsed={game,category:variable?.textContent.trim()||category,canExclude:/^portal\s*2$/i.test(game)&&/^cooperative game$/i.test(category),offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
+  const parsed={game,category:variable?.textContent.trim()||category,canExclude:canExcludeLobbies(game,category,variable?.textContent),offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
   parsed.series=onlyPB?{pb:fromSplits(rows.map(r=>r.pb.GameTime))}:buildSeries(parsed);
   let best=Infinity;
   parsed.completed=attemptNodes.map(n=>({id:Number(n.getAttribute("id")),date:attemptDate(n.getAttribute("ended")),time:ticks(value(n,"GameTime"))}))
@@ -187,7 +192,73 @@ function groupStats(items){
   const values=Object.fromEntries(["best","avg","med"].map(k=>[k,included.length&&included.every(r=>r.values[k]!==null)?included.reduce((a,r)=>a+r.values[k],0):null]));
   return {included,delta:sum(included,"delta"),goldDiff:diff(sum(included,"segment"),values.best),values};
 }
+// Actual time across a whole group in a single attempt, not the sum of
+// separately achieved golds. Null history entries represent skipped splits;
+// a combined interval is only usable when it stays inside the included group.
+function attemptGroupTime(rows,indices,id){
+  if(!indices.length)return null;
+  let total=0;
+  for(let j=0;j<indices.length;j++){
+    const i=indices[j],h=rows[i].history;
+    const startsBlock=j===0||indices[j-1]!==i-1;
+    const endsBlock=j===indices.length-1||indices[j+1]!==i+1;
+    if(!h?.has(id))return null;
+    if(startsBlock&&i>0&&rows[i-1].history?.get(id)===null)return null;
+    const n=h.get(id);
+    if(n===null){if(endsBlock)return null;continue;}
+    if(!Number.isFinite(n))return null;
+    total+=n;
+  }
+  return Number.isSafeInteger(total)?total:null;
+}
+function bestFullGroup(run,indices){
+  if(!indices.length)return null;
+  const cache=run.groupBestCache??=new Map(),key=indices.join(",");
+  if(cache.has(key))return cache.get(key);
+  // The current PB is a real recorded result even if its attempt history is missing.
+  const pb=indices.map(i=>run.series.pb[i]?.segment??null);
+  let best=pb.every(n=>n!==null)?pb.reduce((a,n)=>a+n,0):null;
+  const last=run.rows[indices.at(-1)].history;
+  for(const [id,time] of last||[]){
+    // Nonpositive synthetic IDs can store imported standalone gold segments.
+    if(!Number.isSafeInteger(id)||id<=0||time===null)continue;
+    const total=attemptGroupTime(run.rows,indices,id);
+    if(total!==null&&(best===null||total<best))best=total;
+  }
+  cache.set(key,best);
+  return best;
+}
+function groupTimeCell(g,subset){
+  const current=sum(subset,"segment"),cell=el("td",duration(current));
+  if(compare!=="pb"||current===null)return cell;
+  const best=bestFullGroup(run,subset.map(r=>r.i));
+  if(best===null)return cell;
+  const loss=diff(current,best),gold=isGold(loss);
+  const label=gold?t("gold"):delta(loss)+" "+t("seconds");
+  cell.classList.add("course-time");
+  cell.tabIndex=0;
+  cell.setAttribute("aria-label",groupName(g)+" · "+duration(current)+" · "+t("bestFullSplit")+" "+duration(best)+" · "+label);
+  if(gold)cell.replaceChildren(el("span",duration(current),"course-time-gold colored gold"));
+  const show=point=>{
+    if(tooltip.hidden||groupTipCell!==cell){
+      hideTip();
+      const header=el("div",undefined,"tip-head");
+      header.append(el("strong",groupName(g)),el("b",label,gold?"colored gold":undefined));
+      const times=el("dl",undefined,"tip-times group-tip-times");
+      times.append(el("dt",t("currentFullSplit")),el("dd",duration(current)),el("dt",t("bestFullSplit")),el("dd",duration(best)));
+      tooltip.replaceChildren(header,times);tooltip.hidden=false;groupTipCell=cell;
+    }
+    const rect=cell.getBoundingClientRect();
+    placeTip(point?.clientX??rect.right,point?.clientY??rect.top);
+  };
+  const clear=()=>{if(groupTipCell===cell)hideTip();};
+  cell.onpointerenter=cell.onpointermove=show;
+  cell.onfocus=()=>show();
+  cell.onpointerleave=cell.onblur=clear;
+  return cell;
+}
 function table(){
+  hideTip();
   const rows=[];
   const groups=run.groups.length?run.groups:[{labelKey:"all",first:0,last:computed.length-1}];
   for(const [i,g] of groups.entries()){
@@ -200,7 +271,7 @@ function table(){
       if(expanded.has(i))expanded.delete(i);else expanded.add(i);
       table();$("splits").querySelector('[data-group="'+i+'"]').focus({preventScroll:true});
     };
-    name.append(button);tr.append(name,el("td",duration(computed[g.last]?.split??null)),el("td",duration(sum(subset,"segment"))),el("td",duration(sum(subset,"best"))));
+    name.append(button);tr.append(name,el("td",duration(computed[g.last]?.split??null)),groupTimeCell(g,subset),el("td",duration(sum(subset,"best"))));
     tr.append(el("td",delta(group.delta),"colored "+tone(group,["avg","med"])));rows.push(tr);
     for(const r of subset){
       const item=el("tr",undefined,"map-row"), label=el("td");
@@ -240,9 +311,10 @@ function thresholds(list){
   }));
 }
 const tooltip=$("tooltip");
-let activeTip=null;
-function hideTip(){tooltip.hidden=true;if(activeTip){activeTip=null;highlight();}}
+let activeTip=null,groupTipCell=null;
+function hideTip(){tooltip.hidden=true;groupTipCell=null;if(activeTip){activeTip=null;highlight();}}
 function showTip(btn,r,point){
+  if(groupTipCell)hideTip();
   if(activeTip!==btn){
     const header=el("div",undefined,"tip-head");
     const label=deltaText(r);
