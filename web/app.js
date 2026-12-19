@@ -5,8 +5,8 @@ const copy={
   ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Потери времени по картам",filter:"Курс на графике",splits:"Сплиты",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
   en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timeloss by map",filter:"Chart course",splits:"Splits",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
 };
-Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Some checkpoints are missing in this comparison. Gaps are not estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
-Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"В сравнении отсутствуют некоторые отметки. Пропуски не оцениваются.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
+Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Missing comparison checkpoints are connected by an estimated line; only known times have markers.",previousFinishOnly:"Only the previous PB finish time is available. The intermediate line is estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
+Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"Пропущенные отметки соединены оценочной линией; точки показаны только для известных времён.",previousFinishOnly:"От предыдущего PB сохранилось только итоговое время. Линия между стартом и финишем оценочная.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
 let lang="en",errorKey=null;
 Object.assign(copy.ru,{title:"Таймсейвы LiveSplit",splitTime:"Сплит",segmentTime:"Время сегмента",bestSegment:"Лучший сегмент",delta:"Дельта",pb:"Личный рекорд",sumBest:"Сумма лучших",timeSave:"Потенциальный таймсейв",golds:"Голды"});
 Object.assign(copy.en,{title:"LiveSplit Timesaves",splitTime:"Split Time",segmentTime:"Segment Time",bestSegment:"Best Segment",delta:"Delta",pb:"Personal Best",sumBest:"Sum of Best",timeSave:"Potential Timesave",golds:"Golds"});
@@ -856,7 +856,9 @@ function renderDeltaGraph(){
   resetDeltaInspection=null;
   deltaChart.replaceChildren();
   note.classList.toggle("is-empty-graph",!valid.length);
-  const message=!valid.length?t(deltaComparison==="previous"&&!run.previousPB?"previousMissing":"deltaUnavailable"):valid.length<points.length?t("deltaPartial"):"";
+  const finishOnly=deltaComparison==="previous"&&points.length>1&&valid.length===1&&valid[0].i===points.length-1
+    &&run.previousPB?.series.slice(0,-1).every(p=>p.split===null);
+  const message=!valid.length?t(deltaComparison==="previous"&&!run.previousPB?"previousMissing":"deltaUnavailable"):finishOnly?t("previousFinishOnly"):valid.length<points.length?t("deltaPartial"):"";
   note.textContent=message;note.hidden=!message;
   if(!valid.length)return;
   const width=deltaChart.getBoundingClientRect().width,height=width<600?199:228;
@@ -899,7 +901,9 @@ function renderDeltaGraph(){
     }
   }
   const areas=add("g",{"aria-hidden":"true"}),lines=add("g",{"aria-hidden":"true"});
-  const sequence=[startPoint,...points];
+  // Connect the real checkpoints across gaps, using their original indices
+  // so missing slots stay empty. No synthetic marker, label or tooltip.
+  const sequence=[startPoint,...valid];
   // Track the marker, its label and incoming line/area pieces as one selection.
   const inspectionItems=new Map();
   function registerInspection(index,...items){
@@ -915,7 +919,6 @@ function renderDeltaGraph(){
   }
   for(let j=1;j<sequence.length;j++){
     const a=sequence[j-1],b=sequence[j];
-    if(a.delta===null||b.delta===null)continue;
     const ax=x(a.i),bx=x(b.i);
     if((a.delta<0&&b.delta>0)||(a.delta>0&&b.delta<0)){
       const cx=ax+(bx-ax)*(-a.delta)/(b.delta-a.delta);
@@ -970,7 +973,7 @@ function renderDeltaGraph(){
     }
   }
   // Hover anywhere in the plot (including between tiny points) selects the
-  // nearest checkpoint, without bridging gaps with fabricated line values.
+  // checkpoint in that slot; interpolated positions have no tooltip.
   svg.onpointermove=e=>{
     if(e.target.classList.contains("delta-point"))return;
     const rect=svg.getBoundingClientRect(),px=(e.clientX-rect.left)*width/rect.width,py=(e.clientY-rect.top)*height/rect.height;

@@ -1,6 +1,6 @@
 {
   "name": "speedgraph",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "private": true,
   "description": "Local LiveSplit speedrun analysis",
   "scripts": {
