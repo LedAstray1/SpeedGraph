@@ -2,8 +2,8 @@
 const $ = id => document.getElementById(id);
 const course = $("course"), UNIT = 10000000;
 const copy={
-  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Потери времени по картам",filter:"Курс на графике",splits:"Сплиты",lobby:"Без лобби",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
-  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timeloss by map",filter:"Chart course",splits:"Splits",lobby:"Exclude lobbies",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
+  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Потери времени по картам",filter:"Курс на графике",splits:"Сплиты",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
+  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timeloss by map",filter:"Chart course",splits:"Splits",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
 };
 Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Some checkpoints are missing in this comparison. Gaps are not estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
 Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"В сравнении отсутствуют некоторые отметки. Пропуски не оцениваются.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
@@ -32,9 +32,6 @@ const t=k=>copy[lang]?.[k]??copy.en[k]??k;
 const groupName=g=>g.labelKey?t(g.labelKey):g.name;
 Object.assign(copy.en,{bestFullSplit:"Best full split",currentFullSplit:"Current full split"});
 Object.assign(copy.ru,{bestFullSplit:"Лучшее время сплита",currentFullSplit:"Текущее время сплита"});
-function canExcludeLobbies(game,...categories){
-  return /^portal\s*2$/i.test(game.trim())&&categories.some(c=>/^(?:cooperative game|solo co[\s\-–—]?op)$/i.test((c||"").trim()));
-}
 const brackets=new Map(["()","[]","{}","<>","（）","［］","｛｝","〈〉","《》","「」","『』","【】","〔〕","〖〗","〘〙","〚〛","⟨⟩","⟦⟧","⟪⟫","⦃⦄","❨❩","❪❫","❬❭","❮❯","❰❱","❲❳","❴❵","«»","‹›"].map(pair=>[...pair]));
 function cleanName(text){
   const expected=[], spans=[];
@@ -63,13 +60,47 @@ function ticks(text) {
 }
 Object.assign(copy.en,{currentTab:"Current PB",historyTab:"History",progression:"PB progression",historySummary:"Record history",recordDate:"Date",attempt:"Attempt",improvement:"Time saved",historyEmpty:"No completed attempts with Game Time in this file.",views:"Run views"});
 Object.assign(copy.ru,{currentTab:"Текущий рекорд",historyTab:"История",progression:"Прогресс рекорда",historySummary:"История рекордов",recordDate:"Дата",attempt:"Попытка",improvement:"Выигрыш",historyEmpty:"В файле нет завершённых попыток с игровым временем.",views:"Вкладки забега"});
-Object.assign(copy.en,{completedRuns:"Other completed runs",dateUnknown:"Date unknown"});
-Object.assign(copy.ru,{completedRuns:"Другие завершённые забеги",dateUnknown:"Дата неизвестна"});
+Object.assign(copy.en,{completedRuns:"Other completed runs",dateUnknown:"Date unknown",unconfirmedHistory:n=>`Excluded attempts faster than the saved PB without final-segment history: ${n}.`});
+Object.assign(copy.ru,{completedRuns:"Другие завершённые забеги",dateUnknown:"Дата неизвестна",unconfirmedHistory:n=>`Исключено попыток быстрее сохранённого PB без истории финального сегмента: ${n}.`});
 function attemptDate(raw){
   const m=/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/.exec(raw||"");
   if(!m)return NaN;
   const [,mo,day,year,h,min,s]=m.map(Number), d=new Date(Date.UTC(year,mo-1,day,h,min,s));
   return d.getUTCMonth()===mo-1&&d.getUTCDate()===day&&h<24&&min<60&&s<60?+d:NaN;
+}
+// LiveSplit uses "-" for subsplits and "{Chapter} final split" to close a group.
+// A plain name never belongs to the following (or preceding) group.
+function splitGroups(rows){
+  const groups=[];
+  let pending=null;
+  const flush=last=>{
+    if(pending!==null){groups.push({labelKey:"extra",first:pending,last});pending=null;}
+  };
+  for(const [i,row] of rows.entries()){
+    const raw=row.rawName;
+    const label=raw.match(/^\s*\{([^}]+)\}/);
+    if(label){
+      groups.push({name:cleanName(label[1])||label[1],first:pending??i,last:i});
+      pending=null;
+    }else if(/^\s*-/.test(raw)){
+      if(pending===null)pending=i;
+    }else{
+      flush(i-1);
+      groups.push({name:row.name,first:i,last:i,standalone:true});
+    }
+  }
+  flush(rows.length-1);
+  return groups;
+}
+// AttemptHistory is the primary source of completed runs. SegmentHistory
+// can be cleared independently, so missing segment times are not proof of
+// an incomplete run. Filter only anomalously fast results (relative to the
+// saved full-run PB) that also lack evidence of reaching the final segment.
+function plausibleCompletion(run,attempt){
+  const last=run.rows.at(-1);
+  const pb=last?.pb.GameTime;
+  if(!Number.isSafeInteger(pb)||attempt.time>=pb-4999)return true;
+  return Number.isSafeInteger(last?.history?.get(attempt.id));
 }
 function readRun(xml,onlyPB=false) {
   if (/<!DOCTYPE/i.test(xml)) throw Error("doctype");
@@ -77,17 +108,14 @@ function readRun(xml,onlyPB=false) {
   if(d.documentElement.localName!=="Run" || d.querySelector("parsererror")) throw Error("xml");
   const nodes=Array.from(child(d.documentElement,"Segments")?.children||[]).filter(n=>n.localName==="Segment");
   if(!nodes.length) throw Error("empty");
-  let first=0;
-  const groups=[];
   const rows=nodes.map((n,i)=>{
-    const raw=value(n,"Name"), label=raw.match(/^\s*\{([^}]+)\}/);
-    if(label){groups.push({name:cleanName(label[1])||label[1],first,last:i});first=i+1;}
+    const raw=value(n,"Name");
     const saved=new Map(Array.from(child(n,"SplitTimes")?.children||[]).filter(x=>x.localName==="SplitTime"&&(!onlyPB||x.getAttribute("name")==="Personal Best")).map(x=>[x.getAttribute("name"),ticks(value(x,"GameTime"))]));
     const history=onlyPB?null:new Map(Array.from(child(n,"SegmentHistory")?.children||[]).filter(x=>x.localName==="Time"&&x.hasAttribute("id")).map(x=>[Number(x.getAttribute("id")),ticks(value(x,"GameTime"))]));
-    return {name:cleanName(raw)||"#"+(i+1),saved,history,
+    return {rawName:raw,name:cleanName(raw)||"#"+(i+1),saved,history,
       pb:{GameTime:saved.get("Personal Best")??null}, best:{GameTime:ticks(value(child(n,"BestSegmentTime"),"GameTime"))}};
   });
-  if(groups.length && first<rows.length) groups.push({labelKey:"extra",first,last:rows.length-1});
+  const groups=splitGroups(rows);
   const root=d.documentElement;
   const variables=Array.from(child(child(root,"Metadata"),"Variables")?.children||[]);
   const variable=variables.find(n=>n.getAttribute("name")==="Cooperative Category")||variables.find(n=>n.getAttribute("name")==="Singleplayer Category");
@@ -95,11 +123,13 @@ function readRun(xml,onlyPB=false) {
   const attemptNodes=onlyPB?[]:Array.from(child(root,"AttemptHistory")?.children||[]).filter(n=>n.localName==="Attempt"&&n.hasAttribute("id"));
   const attempts=attemptNodes.map(n=>Number(n.getAttribute("id"))).filter(Number.isSafeInteger);
   const unfinished=attemptNodes.filter(n=>Number.isFinite(attemptDate(n.getAttribute("ended")))&&ticks(value(n,"GameTime"))===null&&ticks(value(n,"RealTime"))===null).map(n=>Number(n.getAttribute("id"))).filter(id=>Number.isSafeInteger(id)&&id>0);
-  const parsed={unfinished,game,category:variable?.textContent.trim()||category,canExclude:canExcludeLobbies(game,category,variable?.textContent),offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
+  const parsed={unfinished,game,category:variable?.textContent.trim()||category,offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
   parsed.series=onlyPB?{pb:fromSplits(rows.map(r=>r.pb.GameTime))}:buildSeries(parsed);
   let best=Infinity;
-  parsed.completed=attemptNodes.map(n=>({id:Number(n.getAttribute("id")),date:attemptDate(n.getAttribute("ended")),time:ticks(value(n,"GameTime"))}))
+  const completionCandidates=attemptNodes.map(n=>({id:Number(n.getAttribute("id")),date:attemptDate(n.getAttribute("ended")),time:ticks(value(n,"GameTime"))}))
     .filter(r=>r.time!==null&&Number.isSafeInteger(r.id)).sort((a,b)=>a.id-b.id||a.date-b.date);
+  parsed.completed=completionCandidates.filter(r=>plausibleCompletion(parsed,r));
+  parsed.unconfirmedCompleted=completionCandidates.length-parsed.completed.length;
   parsed.records=parsed.completed.filter(r=>{
     r.isPB=r.time<best;
     r.saved=r.isPB&&Number.isFinite(best)?best-r.time:null;
@@ -236,10 +266,8 @@ let runningMeans=[],showRunningAverage=true;
 Object.assign(copy.en,{runningAverage:"Running average"});
 Object.assign(copy.ru,{runningAverage:"Накопительное среднее"});
 const expanded=new Set();
-const lobby=r=>/^lobby\s*\d*$/i.test(r.name);
-let omit=false;
 function groupStats(items){
-  const included=items.filter(r=>!omit||!lobby(r));
+  const included=items;
   const values=Object.fromEntries(["best","avg","med"].map(k=>[k,included.length&&included.every(r=>r.values[k]!==null)?included.reduce((a,r)=>a+r.values[k],0):null]));
   return {included,delta:sum(included,"delta"),goldDiff:diff(sum(included,"segment"),values.best),values};
 }
@@ -413,12 +441,26 @@ function splitDeltaCell(label,color){
   else{cell.textContent=label;cell.className="colored "+color;}
   return cell;
 }
+function splitRow(r,standalone=false,hidden=false){
+  const item=el("tr",undefined,standalone?"course-row standalone-row":"map-row"),label=el("td");
+  item.hidden=hidden;
+  const mapLine=el("div",undefined,"split-name-line"),mapName=el("span");
+  if(!standalone)mapName.append(el("span",String(r.i+1).padStart(2,"0"),"map-no"));
+  mapName.append(document.createTextNode(r.name));
+  mapLine.append(mapName);
+  const mapWarning=volatility(run,[r.i]);
+  if(mapWarning)mapLine.append(warningButton(r.name,mapWarning));
+  label.append(mapLine);
+  item.append(label,el("td",duration(r.split)),el("td",duration(r.segment)),el("td",duration(r.best)),splitDeltaCell(deltaText(r),tone(r)));
+  return item;
+}
 function table(){
   hideTip();
   const rows=[];
   const groups=run.groups.length?run.groups:[{labelKey:"all",first:0,last:computed.length-1}];
   for(const [i,g] of groups.entries()){
     const group=groupStats(computed.slice(g.first,g.last+1)), subset=group.included;
+    if(g.standalone){if(subset.length)rows.push(splitRow(subset[0],true));continue;}
     const tr=el("tr",undefined,"course-row"), name=el("td"), button=el("button",undefined,"course-toggle");
     const open=expanded.has(i);
     button.type="button";button.setAttribute("aria-expanded",String(open));button.dataset.group=i;
@@ -434,18 +476,7 @@ function table(){
     if(groupWarning)nameLine.append(warningButton(groupName(g),groupWarning));
     name.append(nameLine);tr.append(name,el("td",duration(computed[g.last]?.split??null)),groupTimeCell(g,subset),el("td",duration(sum(subset,"best"))));
     tr.append(splitDeltaCell(delta(group.delta),tone(group,["avg","med"])));rows.push(tr);
-    for(const r of subset){
-      const item=el("tr",undefined,"map-row"), label=el("td");
-      item.hidden=!open;
-      const mapLine=el("div",undefined,"split-name-line"),mapName=el("span");
-      mapName.append(el("span",String(r.i+1).padStart(2,"0"),"map-no"),document.createTextNode(r.name));
-      mapLine.append(mapName);
-      const mapWarning=volatility(run,[r.i]);
-      if(mapWarning)mapLine.append(warningButton(r.name,mapWarning));
-      label.append(mapLine);
-      item.append(label,el("td",duration(r.split)),el("td",duration(r.segment)),el("td",duration(r.best)),splitDeltaCell(deltaText(r),tone(r)));
-      rows.push(item);
-    }
+    for(const r of subset)rows.push(splitRow(r,false,!open));
   }
   $("splits").replaceChildren(...rows);
 }
@@ -612,6 +643,63 @@ timelossInvertButton.onclick=()=>{
   timelossInvertButton.setAttribute("aria-pressed",String(invertTimeloss));
   draw();
 };
+// Reserve space for names first. A delta stays inline only if it fits
+// without pushing another chapter name off its row.
+function captionPosition(center,width,plotWidth){
+  return Math.max(0,Math.min(plotWidth-width,center-width/2));
+}
+function layoutCourseCaptions(entries,width){
+  const rows=[],gap=6;
+  const fits=(row,x,w,own)=>row.every(e=>e===own||x+w+gap<=e.x||e.x+e.w+gap<=x);
+  for(const entry of entries){
+    entry.x=captionPosition(entry.center*width,entry.stackWidth,width);
+    entry.w=entry.stackWidth;
+    entry.stacked=true;
+    let row=rows.find(r=>fits(r,entry.x,entry.w));
+    if(!row){row=[];rows.push(row);}
+    row.push(entry);
+  }
+  for(const row of rows){
+    for(const entry of row){
+      const x=captionPosition(entry.center*width,entry.inlineWidth,width);
+      if(entry.inlineFits&&fits(row,x,entry.inlineWidth,entry)){
+        entry.x=x;entry.w=entry.inlineWidth;entry.stacked=false;
+      }
+    }
+  }
+  return rows;
+}
+function drawCourseCaptions(parent,entries){
+  if(!entries.length)return;
+  const captions=el("div",undefined,"course-captions");
+  parent.append(captions);
+  const width=captions.getBoundingClientRect().width;
+  if(!width)return;
+  const measured=entries.map(entry=>{
+    const {node}=entry;
+    captions.append(node);
+    const inline=node.getBoundingClientRect();
+    const hasDelta=!!node.querySelector(".course-delta");
+    node.classList.toggle("stacked",hasDelta);
+    const stack=node.getBoundingClientRect();
+    return {...entry,inlineWidth:inline.width,stackWidth:stack.width,
+      inlineFits:!hasDelta||inline.height<=stack.height-parseFloat(getComputedStyle(node).lineHeight)/2};
+  });
+  const rows=layoutCourseCaptions(measured,width);
+  let top=0;
+  for(const row of rows){
+    let height=0;
+    for(const entry of row){
+      const {node}=entry;
+      node.classList.toggle("stacked",entry.stacked);
+      node.style.left=entry.x+"px";
+      node.style.top=top+"px";
+      height=Math.max(height,node.getBoundingClientRect().height);
+    }
+    top+=height+4;
+  }
+  captions.style.height=Math.max(0,top-4)+"px";
+}
 function draw(){
   const group=course.value===""?null:run.groups[Number(course.value)];
   const list=group?computed.slice(group.first,group.last+1):computed;
@@ -627,9 +715,10 @@ function draw(){
   const style=getComputedStyle(graph);
   const axisWidth=parseFloat(style.getPropertyValue("--chart-axis"))||56;
   const slot=(graph.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-axisWidth)/Math.max(1,list.length);
-  const fullNames=(!!group||!run.groups.length)&&list.length<=10&&slot>60;
-  const blocks=(group?[group]:run.groups.length?run.groups:[{first:0,last:computed.length-1}]).map(g=>({
-    items:computed.slice(g.first,g.last+1),label:groupName(g)||""
+  const hasChapters=run.groups.some(g=>!g.standalone);
+  const fullNames=!!group&&!group.standalone&&list.length<=10&&slot>60;
+  const blocks=(group?[group]:hasChapters?run.groups:[{first:0,last:computed.length-1}]).map(g=>({
+    items:computed.slice(g.first,g.last+1),label:g.standalone?"":groupName(g)||""
   }));
   const bands=[{blocks,length:list.length}];
   hideTip();
@@ -643,9 +732,9 @@ function draw(){
     const tick=el("span",deltaAxisLabel(v)), line=el("span",undefined,"gridline"+(Math.abs(v)<1e-8?" baseline":""));
     tick.style.top=y;line.style.top="calc(var(--height) * "+pos(v)/100+")";axis.append(tick);strip.append(line);
    }
-   let start=0;
+   let start=0;const captions=[];
    for(const [blockIndex,block] of packed.blocks.entries()){
-    const labelIndex=start+1;
+    const first=start;
     if(blockIndex){
       const separator=el("span",undefined,"course-divider");
       separator.style.left=(100*start/packed.length)+"%";strip.append(separator);
@@ -683,13 +772,14 @@ function draw(){
     return btn;
     }));
     if(block.label){
-      const caption=el("span",undefined,"course-caption"+(fullNames?" has-map-labels":""));
+      const caption=el("span",undefined,"course-caption");
       const g=groupStats(block.items);
       caption.append(el("span",block.label,"course-name"),el("b",delta(g.delta),"course-delta colored "+tone(g,["avg","med"])));
-      caption.style.gridColumn=labelIndex+" / span "+block.items.length;strip.append(caption);
+      captions.push({center:(first+block.items.length/2)/packed.length,node:caption});
     }
    }
    band.append(axis,strip);graph.append(band);
+   drawCourseCaptions(band,captions);
    if(showRunningAverage)drawAverage(strip,axis,list,pos);
   }
   thresholds(list);highlight();
@@ -769,8 +859,8 @@ function renderDeltaGraph(){
   const message=!valid.length?t(deltaComparison==="previous"&&!run.previousPB?"previousMissing":"deltaUnavailable"):valid.length<points.length?t("deltaPartial"):"";
   note.textContent=message;note.hidden=!message;
   if(!valid.length)return;
-  const width=deltaChart.getBoundingClientRect().width,height=width<600?225:254;
-  const left=parseFloat(getComputedStyle(deltaChart).getPropertyValue("--chart-axis"))||56,right=width,top=21,bottom=height-36;
+  const width=deltaChart.getBoundingClientRect().width,height=width<600?199:228;
+  const left=parseFloat(getComputedStyle(deltaChart).getPropertyValue("--chart-axis"))||56,right=width,top=21,bottom=height-10;
   if(right<=left)return;
   const scale=deltaScale([startPoint,...points]),slot=(right-left)/points.length;
   // One slot per visible map, identical to the bar chart's CSS grid.
@@ -797,24 +887,15 @@ function renderDeltaGraph(){
     add("line",{x1:left,x2:right,y1:yy,y2:yy,class:isZero?"delta-zero":"delta-grid"});
     add("text",{x:left-8,y:yy+4,"text-anchor":"end"},deltaAxisLabel(v));
   }
-  const groups=run.groups;
-  const label=(text,cx,available)=>{
-    const max=Math.floor(available/6.4);
-    if(max<4)return;
-    const name=text.length>max?text.slice(0,max-1)+"…":text;
-    add("text",{x:cx,y:bottom+20,"text-anchor":"middle"},name);
+  const groups=run.groups,captions=[];
+  const label=(text,center)=>{
+    if(text)captions.push({center:(center-left)/(right-left),node:el("span",text,"course-caption")});
   };
-  if(groups.length){
+  if(groups.some(g=>!g.standalone)){
     for(const g of groups){
       const a=boundary(g.first),b=boundary(g.last+1);
       if(g.first>0)add("line",{x1:a,x2:a,y1:top,y2:bottom,class:"delta-divider"});
-      label(groupName(g),(a+b)/2,b-a-10);
-    }
-  }else{
-    const stride=Math.max(1,Math.ceil(points.length/Math.max(1,Math.floor((right-left)/105))));
-    for(let i=0;i<points.length;i+=stride){
-      const end=Math.min(points.length-1,i+stride-1),a=boundary(i),b=boundary(end+1);
-      label(points[end].name,(a+b)/2,b-a-10);
+      if(!g.standalone)label(groupName(g),(a+b)/2);
     }
   }
   const areas=add("g",{"aria-hidden":"true"}),lines=add("g",{"aria-hidden":"true"});
@@ -902,6 +983,7 @@ function renderDeltaGraph(){
   };
   svg.onpointerleave=()=>{if(active)clear();};
   deltaChart.append(svg);
+  drawCourseCaptions(deltaChart,captions);
 }
 let deltaWidth=0;
 new ResizeObserver(([entry])=>{
@@ -970,6 +1052,8 @@ let historyListRun=null,historyListLang=null;
 function renderHistory(){
   const records=run.records, completed=run.completed, chart=$("history-chart");
   $("history-empty").hidden=!!records.length;
+  $("history-unconfirmed").hidden=!run.unconfirmedCompleted;
+  $("history-unconfirmed").textContent=run.unconfirmedCompleted?t("unconfirmedHistory")(run.unconfirmedCompleted):"";
   $("history-summary").hidden=!records.length;
   $("history-legend").hidden=!completed.length;
   $("history-controls").hidden=completed.length<2||completed[0].id===completed.at(-1).id;
@@ -1081,8 +1165,6 @@ function render(){
   $("run-meta").textContent=run.category;
   $("run-meta").hidden=!run.category;
   $("count").textContent=computed.length+" "+t("count");
-  $("exclude-lobby").hidden=!run.canExclude;
-  $("exclude-lobby").setAttribute("aria-pressed",String(omit));
   const valid=computed.filter(r=>r.delta!==null);
   const time= sum(computed,"delta");
   const metricLabel=k=>k==="pb"?t("pb"):k==="best"?t("sumBest"):t(modes[k]);
@@ -1138,7 +1220,7 @@ async function load(file){
     validateFile(file);
     const parsed=readRun(await file.text());
     if(id!==request)return;
-    otherRequest++;run=parsed;filename=file.name;compare="pb";against="best";deltaComparison="previous";otherFileTarget="against";expanded.clear();pin=hovering=focused=null;omit=false;clearError();
+    otherRequest++;run=parsed;filename=file.name;compare="pb";against="best";deltaComparison="previous";otherFileTarget="against";expanded.clear();pin=hovering=focused=null;clearError();
     document.body.classList.remove("is-empty");
     tabs.hidden=false;historySpan=1;historyStart=0;
     $("skip-data").hidden=false;
@@ -1184,7 +1266,6 @@ function selectMode(id){
 }
 $("compare").onchange=()=>selectMode("compare");
 $("against").onchange=()=>selectMode("against");
-$("exclude-lobby").onclick=()=>{if(run.canExclude){omit=!omit;$("exclude-lobby").setAttribute("aria-pressed",String(omit));table();hovering=focused=null;draw();}};
 let lastWidth=0;
 new ResizeObserver(([entry])=>{
   const width=entry.contentRect.width;
