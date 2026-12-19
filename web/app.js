@@ -2,11 +2,11 @@
 const $ = id => document.getElementById(id);
 const course = $("course"), UNIT = 10000000;
 const copy={
-  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Потери времени по картам",filter:"Курс на графике",splits:"Сплиты",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
-  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Timeloss by map",filter:"Chart course",splits:"Splits",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
+  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Разница по сплитам",filter:"Курс на графике",splits:"Сплиты",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
+  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Difference by split",filter:"Chart course",splits:"Splits",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
 };
-Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Missing comparison checkpoints are connected by an estimated line; only known times have markers.",previousFinishOnly:"Only the previous PB finish time is available. The intermediate line is estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
-Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"Пропущенные отметки соединены оценочной линией; точки показаны только для известных времён.",previousFinishOnly:"От предыдущего PB сохранилось только итоговое время. Линия между стартом и финишем оценочная.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
+Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Missing comparison checkpoints are connected by an estimated line; only known times have markers.",previousFinishOnly:"Only the previous PB finish time remains in AttemptHistory. Its checkpoint times are missing; the line between start and finish is estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
+Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"Пропущенные отметки соединены оценочной линией; точки показаны только для известных времён.",previousFinishOnly:"В AttemptHistory сохранилось только итоговое время предыдущего PB. Времена его сплитов отсутствуют; линия между стартом и финишем оценочная.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
 let lang="en",errorKey=null;
 Object.assign(copy.ru,{title:"Таймсейвы LiveSplit",splitTime:"Сплит",segmentTime:"Время сегмента",bestSegment:"Лучший сегмент",delta:"Дельта",pb:"Личный рекорд",sumBest:"Сумма лучших",timeSave:"Потенциальный таймсейв",golds:"Голды"});
 Object.assign(copy.en,{title:"LiveSplit Timesaves",splitTime:"Split Time",segmentTime:"Segment Time",bestSegment:"Best Segment",delta:"Delta",pb:"Personal Best",sumBest:"Sum of Best",timeSave:"Potential Timesave",golds:"Golds"});
@@ -123,7 +123,8 @@ function readRun(xml,onlyPB=false) {
   const attemptNodes=onlyPB?[]:Array.from(child(root,"AttemptHistory")?.children||[]).filter(n=>n.localName==="Attempt"&&n.hasAttribute("id"));
   const attempts=attemptNodes.map(n=>Number(n.getAttribute("id"))).filter(Number.isSafeInteger);
   const unfinished=attemptNodes.filter(n=>Number.isFinite(attemptDate(n.getAttribute("ended")))&&ticks(value(n,"GameTime"))===null&&ticks(value(n,"RealTime"))===null).map(n=>Number(n.getAttribute("id"))).filter(id=>Number.isSafeInteger(id)&&id>0);
-  const parsed={unfinished,game,category:variable?.textContent.trim()||category,offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
+  const attemptDates=new Map(attemptNodes.map(n=>[Number(n.getAttribute("id")),attemptDate(n.getAttribute("ended")||n.getAttribute("started"))]).filter(([id,date])=>Number.isSafeInteger(id)&&Number.isFinite(date)));
+  const parsed={attemptDates,unfinished,game,categoryName:category,metadataVariables:Object.fromEntries(variables.map(n=>[n.getAttribute("name"),n.textContent.trim()])),category:variable?.textContent.trim()||category,offset:ticks(value(root,"Offset"))??0,rows,groups,attempts};
   parsed.series=onlyPB?{pb:fromSplits(rows.map(r=>r.pb.GameTime))}:buildSeries(parsed);
   let best=Infinity;
   const completionCandidates=attemptNodes.map(n=>({id:Number(n.getAttribute("id")),date:attemptDate(n.getAttribute("ended")),time:ticks(value(n,"GameTime"))}))
@@ -139,39 +140,76 @@ function readRun(xml,onlyPB=false) {
   if(!onlyPB)parsed.previousPB=previousRecordSeries(parsed);
   return parsed;
 }
-// Reconstruct the immediately preceding record from the completed attempts,
-// using only contiguous, recorded Game Time history; a skipped split is null.
+// LiveSplit preserves the current PB as cumulative SplitTimes, but an old
+// attempt uses SegmentHistory. An explicit empty history entry means that
+// split was skipped: its duration is included in the next recorded segment.
+// An absent entry is unknown (possibly deleted), not a zero-duration split.
+function reconstructAttemptSplits(history,finish,offset,knownOffset=null){
+  const valid=n=>Number.isSafeInteger(n);
+  const same=(a,b)=>Math.abs(a-b)<5000;
+  const list=Array(history.length).fill(null);
+  const full=history.every(n=>n===null||valid(n));
+  const total=history.reduce((sum,n)=>sum+(valid(n)?n:0),0);
+  let adjustment=knownOffset;
+  if(full){
+    if(same(total,finish))adjustment=0;
+    else if(same(total+offset,finish))adjustment=offset;
+    else{
+      // Inconsistent history: only the independently recorded finish is safe.
+      list[list.length-1]=finish;return list;
+    }
+  }else if(offset===0)adjustment=0;
+  // Recover the prefix up to the first genuinely missing entry. Skips have
+  // no marker but their duration is already included in the next time.
+  if(adjustment!==null){
+    let sum=adjustment;
+    for(let i=0;i<history.length;i++){
+      const n=history[i];
+      if(n===null)continue;
+      if(!valid(n))break;
+      sum+=n;if(!valid(sum))break;
+      list[i]=sum;
+    }
+  }
+  // Independently recover known final checkpoints backwards from the
+  // authoritative AttemptHistory finish; offset convention is irrelevant.
+  if(!full){
+    let sum=finish;
+    for(let i=history.length-1;i>=0;i--){
+      const n=history[i];
+      if(n===null)continue;
+      if(!valid(n))break;
+      list[i]=sum;sum-=n;
+      if(!valid(sum))break;
+    }
+  }
+  list[list.length-1]=finish;
+  return list;
+}
 function previousRecordSeries(run){
   const current=run.series.pb.at(-1)?.split??null;
   if(current===null)return null;
   const records=run.records.filter(r=>Number.isSafeInteger(r.id)&&r.id>0);
   const same=(a,b)=>Math.abs(a-b)<5000;
   const index=records.findIndex(r=>same(r.time,current));
-  // A stored PB may have been imported without its own attempt history.
+  // An imported PB may not have its own AttemptHistory entry.
   const previous=index>0?records[index-1]:index===-1&&records.length&&records.at(-1).time>current?records.at(-1):null;
   if(!previous)return null;
-  let total=0,known=true;
-  const list=run.rows.map(r=>{
-    if(!r.history?.has(previous.id))known=false;
-    const n=r.history?.get(previous.id);
-    if(!known||n===null||!Number.isSafeInteger(n))return null;
-    total+=n;
-    if(!Number.isSafeInteger(total)){known=false;return null;}
-    return total;
-  });
-  // SegmentHistory can store durations either including the starting offset
-  // or relative to it. Accept a full reconstruction only if its finish agrees.
-  let adjustment=0;
-  if(known&&list.at(-1)!==null){
-    if(same(total,previous.time))adjustment=0;
-    else if(same(total+run.offset,previous.time))adjustment=run.offset;
-    else list.fill(null);
-  }else if(run.offset!==0){
-    // Without the final checkpoint the offset convention cannot be verified.
-    list.fill(null);
+  const historyFor=id=>run.rows.map(r=>r.history?.has(id)?r.history.get(id):undefined);
+  // Determine the starting-offset convention from other complete histories
+  // when possible. Don't guess one if the evidence is inconsistent.
+  const conventions=new Set();
+  if(run.offset!==0){
+    for(const attempt of run.completed){
+      const values=historyFor(attempt.id);
+      if(!values.every(n=>n===null||Number.isSafeInteger(n)))continue;
+      const sum=values.reduce((total,n)=>total+(n??0),0);
+      if(same(sum,attempt.time))conventions.add(0);
+      else if(same(sum+run.offset,attempt.time))conventions.add(run.offset);
+    }
   }
-  const splits=list.map(n=>n===null?null:n+adjustment);
-  splits[splits.length-1]=previous.time;
+  const knownOffset=run.offset===0?0:conventions.size===1?[...conventions][0]:null;
+  const splits=reconstructAttemptSplits(historyFor(previous.id),previous.time,run.offset,knownOffset);
   return {attempt:previous,series:fromSplits(splits)};
 }
 const plus=(a,b)=>a===null||b===null?null:a+b;
@@ -239,10 +277,16 @@ function stats(run) {
     return {name:r.name,i,segment,split:series[compare][i].split,best,delta:diff(segment,best),values,goldDiff:diff(segment,values.best)};
   });
 }
+// Use unbounded hours for long runs; omit the hour field for shorter ones.
+function clockTime(seconds){
+  const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds/60)%60;
+  const pad=n=>String(n).padStart(2,"0");
+  return (hours?hours+":"+pad(minutes):String(minutes))+":"+pad(seconds%60);
+}
 const duration = n => {
   if(n===null) return "–";
   const ms=Math.round(Math.abs(n)/10000);
-  return (n<0?"−":"")+Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0")+"."+String(ms%1000).padStart(3,"0");
+  return (n<0?"−":"")+clockTime(Math.floor(ms/1000))+"."+String(ms%1000).padStart(3,"0");
 };
 const delta = n => n===null ? "–" : (n<0?"−":n>=5000?"+":"")+(Math.abs(n)/UNIT).toFixed(3);
 const isGold=n=>n!==null&&n<5000;
@@ -843,13 +887,13 @@ function deltaPointLabel(ticks){
   const sign=tenths===0?"":ticks<0?"−":"+";
   if(tenths<600)return sign+(tenths/10).toFixed(1);
   const whole=Math.round(seconds);
-  return sign+Math.floor(whole/60)+":"+String(whole%60).padStart(2,"0");
+  return sign+clockTime(whole);
 }
 const deltaColor=n=>n<0?"delta-ahead":n>0?"delta-behind":"delta-even";
 function renderDeltaGraph(){
   if(!run||$("workspace").hidden)return;
   hideTip();
-  // The course selector filters only Timeloss by map; Delta always shows the whole run.
+  // The course selector filters only Difference by split; Delta always shows the whole run.
   const points=cumulativePoints(run,deltaComparison),valid=points.filter(p=>p.delta!==null);
   const startPoint={i:-1,delta:0};
   const note=$("delta-note");
@@ -996,6 +1040,77 @@ new ResizeObserver(([entry])=>{
 
 Object.assign(copy.en,{resetZoom:"Reset",zoomIn:"Zoom in",zoomOut:"Zoom out"});
 Object.assign(copy.ru,{resetZoom:"Сброс",zoomIn:"Приблизить",zoomOut:"Отдалить"});
+Object.assign(copy.en,{wrCompare:"Compare to WR",wrChange:"Change source",wrWorld:"World record",wrOnline:"Add from speedrun.com",wrUpload:"Upload .csv",wrHelp:"On speedrun.com, select the exact category and filters, open History chart and download CSV. Select that file here.",wrExample:"Example",wrLink:"Link to the exact leaderboard / history chart",wrLoad:"Load history",wrCsvInvalid:"Could not read the CSV. Use the History chart export with Date and Time Seconds columns.",wrNoMatch:"Could not uniquely match the game, category and filters in your splits. Upload the exact History chart CSV instead.",wrApiError:"Could not load history from speedrun.com. Try again or upload the History chart CSV.",wrLoading:"Loading WR history…",wrLoaded:n=>n+" records loaded",wrNoDates:"No matching WR dates in the attempt history.",wrGap:"Against WR",wrBy:"WR by",wrUnsubmitted:"Unsubmitted",wrToleranceUp:"Increase tolerance",wrToleranceDown:"Decrease tolerance",wrAuthor:"By",wrTolerance:"Mark PB as WR if slower by",wrSource:"Source",wrUnknownDate:"WR is matched by attempt date."});
+Object.assign(copy.ru,{wrCompare:"Сравнить с WR",wrChange:"Сменить источник",wrWorld:"Мировой рекорд",wrOnline:"Добавить со speedrun.com",wrUpload:"Загрузить .csv",wrHelp:"На speedrun.com выбери нужную категорию и фильтры, открой History chart и скачай CSV. Затем выбери этот файл здесь.",wrExample:"Пример",wrLink:"Ссылка на таблицу рекордов / History chart нужной категории",wrLoad:"Загрузить историю",wrCsvInvalid:"Не удалось прочитать CSV. Нужен экспорт History chart с колонками Date и Time Seconds.",wrNoMatch:"Не удалось однозначно найти игру, категорию и фильтры из сплитов. Загрузи CSV из нужного History chart.",wrApiError:"Не удалось загрузить историю speedrun.com. Попробуй снова или загрузи CSV из History chart.",wrLoading:"Загрузка истории WR…",wrLoaded:n=>"Загружено рекордов: "+n,wrNoDates:"Нет подходящих дат WR для попыток.",wrGap:"Относительно WR",wrBy:"WR на",wrUnsubmitted:"Не отправлен",wrToleranceUp:"Увеличить допуск",wrToleranceDown:"Уменьшить допуск",wrAuthor:"Автор:",wrTolerance:"Считать PB мировым рекордом при отставании до",wrSource:"Источник",wrUnknownDate:"WR соответствует дате попытки."});
+let wrData=null,wrEnabled=false,wrRequest=0,wrAbort=null,historyShowPB=true,historyShowCompleted=true;
+const wrPopover=$("wr-popover");
+function wrDialogStatus(message=""){
+  $("wr-dialog-status").textContent=message;$("wr-dialog-status").hidden=!message;
+}
+function cancelWRRequest(){wrRequest++;wrAbort?.abort();wrAbort=null;$("wr-online").disabled=false;}
+function closeWR(){wrPopover.hidden=true;$("wr-compare").setAttribute("aria-expanded","false");}
+function resetWR(){
+  cancelWRRequest();wrData=null;wrEnabled=false;historyShowPB=historyShowCompleted=true;
+  wrDialogStatus();closeWR();
+}
+function installWR(data){
+  if(!data.records.length)throw Error("wrCsvInvalid");
+  wrData=data;wrEnabled=true;
+  wrDialogStatus();closeWR();hideTip();if(run&&!$("history").hidden)renderHistory();
+}
+$("wr-compare").onclick=()=>{
+  if(!wrPopover.hidden){closeWR();return;}
+  wrPopover.hidden=false;$("wr-compare").setAttribute("aria-expanded","true");
+};
+document.addEventListener("click",e=>{if(!e.target.closest(".wr-picker"))closeWR();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wrPopover.hidden){closeWR();$("wr-compare").focus();}});
+$("legend-pb").onclick=()=>{historyShowPB=!historyShowPB;hideTip();renderHistory();};
+$("legend-completed").onclick=()=>{historyShowCompleted=!historyShowCompleted;hideTip();renderHistory();};
+$("wr-legend").onclick=()=>{wrEnabled=!wrEnabled;hideTip();renderHistory();};
+$("wr-upload").onclick=()=>{$("wr-file").value="";$("wr-file").click();};
+$("wr-file").onchange=async()=>{
+  const file=$("wr-file").files[0],primary=run;
+  if(!file)return;
+  cancelWRRequest();const id=wrRequest;
+  try{
+    if(!/\.csv$/i.test(file.name)||file.size>10*1024*1024)throw Error("wrCsvInvalid");
+    const records=WorldRecords.parseCSV(await file.text());
+    if(id!==wrRequest||run!==primary)return;
+    installWR({records,label:file.name,url:"https://www.speedrun.com/"});
+  }catch(e){if(id===wrRequest)wrDialogStatus(t("wrCsvInvalid"));}
+};
+$("wr-online").onclick=async()=>{
+  cancelWRRequest();
+  const primary=run,id=wrRequest,controller=new AbortController();wrAbort=controller;
+  $("wr-online").disabled=true;wrDialogStatus(t("wrLoading"));
+  try{
+    const dates=[...run.attemptDates.values()];
+    if(!dates.length)throw Error("wrNoDates");
+    const earliest=dates.reduce((a,b)=>Math.min(a,b),Infinity);
+    const source=await WorldRecords.resolveAutomatic(primary,controller.signal);
+    const data=await WorldRecords.loadOnline(source,earliest,controller.signal,n=>{
+      if(id===wrRequest)wrDialogStatus(t("wrLoading")+" "+t("wrLoaded")(n));
+    });
+    if(id!==wrRequest||run!==primary)return;
+    installWR(data);
+  }catch(e){if(id===wrRequest&&!controller.signal.aborted)wrDialogStatus(Object.hasOwn(copy[lang],e.message)?t(e.message):t("wrApiError"));}
+  finally{if(id===wrRequest){$("wr-online").disabled=false;wrAbort=null;}}
+};
+function updateWRControls(samples){
+  $("wr-compare").dataset.active=String(wrEnabled);
+  $("legend-pb").setAttribute("aria-pressed",String(historyShowPB));
+  $("legend-completed").setAttribute("aria-pressed",String(historyShowCompleted));
+  $("wr-legend").setAttribute("aria-pressed",String(wrEnabled));
+  $("wr-legend").hidden=!wrData;
+  $("wr-status").hidden=!wrEnabled||!!samples.length;
+  $("wr-status").textContent=t("wrNoDates");
+  const source=$("wr-source");source.hidden=!wrEnabled||!wrData;
+  source.replaceChildren();
+  if(wrEnabled&&wrData){
+    const a=el("a","speedrun.com");a.href=wrData.url;a.target="_blank";a.rel="noopener noreferrer";
+    source.append(document.createTextNode(t("wrSource")+": "+wrData.label+" · "),a);
+  }
+}
 let historyStart=0,historySpan=1,historyDrag=null;
 const historyChart=$("history-chart");
 function setHistoryView(start,span){
@@ -1004,19 +1119,23 @@ function setHistoryView(start,span){
   hideTip();renderHistory();
 }
 function zoomHistory(factor,anchor=.5){
-  const span=Math.max(.02,Math.min(1,historySpan*factor));
+  let span=Math.max(.02,Math.min(1,historySpan*factor));
+  // Avoid a nearly-full final zoom step with only a fraction of the first
+  // attempt clipped. Once zooming out reaches 95%, reset to the full range.
+  if(factor>1&&span>=.95)span=1;
   setHistoryView(historyStart+(historySpan-span)*anchor,span);
 }
 $("history-controls").onclick=e=>{
   const action=e.target.dataset.zoom;
   if(action==="reset")setHistoryView(0,1);
-  if(action==="in"||action==="out")zoomHistory(action==="in"?.65:1/.65);
+  if(action==="in"||action==="out")zoomHistory(action==="in"?.87:1/.87);
 };
 historyChart.addEventListener("wheel",e=>{
   if(!run||$("history-controls").hidden||e.ctrlKey||e.metaKey||!e.deltaY)return;
   e.preventDefault();
   const box=historyChart.getBoundingClientRect();
-  zoomHistory(Math.exp(Math.max(-150,Math.min(150,e.deltaY))*.008),Math.min(1,Math.max(0,(e.clientX-box.left-77)/(box.width-105))));
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?100:1);
+  zoomHistory(Math.exp(Math.max(-120,Math.min(120,delta))*.0013),Math.min(1,Math.max(0,(e.clientX-box.left-77)/(box.width-105))));
 },{passive:false});
 historyChart.onpointerdown=e=>{
   if(e.button!==0||historySpan===1)return;
@@ -1027,13 +1146,14 @@ historyChart.onpointermove=e=>{
   if(historyDrag?.id===e.pointerId)setHistoryView(historyDrag.start-(e.clientX-historyDrag.x)*historySpan/Math.max(1,historyChart.clientWidth-105),historySpan);
 };
 historyChart.onlostpointercapture=()=>{historyDrag=null;historyChart.classList.remove("dragging");};
-function historyDetails(r,date){
+function historyDetails(r,date,comparison=null){
   const saved=r.saved===null?null:"−"+(r.saved>=60*UNIT?duration(r.saved):(r.saved/UNIT).toFixed(3)+" "+t("seconds"));
   const details=[el("strong",duration(r.time),"history-time")];
   if(saved){
     const change=el("div",undefined,"history-saving");
     change.append(el("span",t("improvement")),el("b",saved));details.push(change);
   }
+  if(comparison)details.push(comparison);
   details.push(el("small",date+" · "+t("attempt")+" #"+r.id,"history-meta"));
   return details;
 }
@@ -1051,9 +1171,10 @@ function historyScale(min,max){
   }
   return {min:first*step,max:last*step,ticks:Array.from({length:last-first+1},(_,i)=>(first+i)*step)};
 }
-let historyListRun=null,historyListLang=null;
+let historyListRun=null,historyListLang=null,historyListWR=null,historyListTolerance=null;
 function renderHistory(){
-  const records=run.records, completed=run.completed, chart=$("history-chart");
+  const model=WorldRecords.historyModel(run.completed,wrData?.records??[],preferences.wrTolerance);
+  const completed=model.attempts,records=completed.filter(r=>r.isPB),chart=$("history-chart");
   $("history-empty").hidden=!!records.length;
   $("history-unconfirmed").hidden=!run.unconfirmedCompleted;
   $("history-unconfirmed").textContent=run.unconfirmedCompleted?t("unconfirmedHistory")(run.unconfirmedCompleted):"";
@@ -1066,11 +1187,13 @@ function renderHistory(){
     if(type!=="reset")btn.setAttribute("aria-label",t(type==="in"?"zoomIn":"zoomOut"));
   }
   chart.replaceChildren();
+  const samples=wrEnabled&&wrData&&completed.length?WorldRecords.attemptSeries(wrData.records,run.attemptDates,completed[0].id,completed.at(-1).id,model.aligned):[];
+  updateWRControls(samples);
   if(!records.length)return;
   const dates=new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeZone:"UTC"});
   const format=r=>Number.isFinite(r.date)?dates.format(r.date):t("dateUnknown");
-  if(historyListRun!==run||historyListLang!==lang){
-    historyListRun=run;historyListLang=lang;
+  if(historyListRun!==run||historyListLang!==lang||historyListWR!==wrData||historyListTolerance!==preferences.wrTolerance){
+    historyListRun=run;historyListLang=lang;historyListWR=wrData;historyListTolerance=preferences.wrTolerance;
     $("history-rows").replaceChildren(...records.map(r=>{
       const item=el("li");item.append(...historyDetails(r,format(r)));return item;
     }));
@@ -1089,6 +1212,12 @@ function renderHistory(){
   const visibleRuns=completed.filter(r=>r.id>=startId-1e-8&&r.id<=endId+1e-8);
   let maxTime=visible[0].time,minTime=visible.at(-1).time;
   for(const r of visibleRuns){maxTime=Math.max(maxTime,r.time);minTime=Math.min(minTime,r.time);}
+  // Connect WR changes with straight segments in the attempt-number domain.
+  const wrChanges=wrEnabled?WorldRecords.changePoints(samples,model.aligned,model.matched):[];
+  const wrPoints=[...wrChanges];
+  if(wrPoints.length&&wrPoints.at(-1).id<(samples.at(-1)?.id??last.id))wrPoints.push({...wrPoints.at(-1),id:samples.at(-1)?.id??last.id});
+  const wrVisible=WorldRecords.lineWindow(wrPoints,startId,endId);
+  for(const r of wrVisible){minTime=Math.min(minTime,r.time);maxTime=Math.max(maxTime,r.time);}
   const scale=historyScale(minTime,maxTime);
   minTime=scale.min;maxTime=scale.max;
   const range=maxTime-minTime;
@@ -1116,17 +1245,53 @@ function renderHistory(){
   add("rect",{x:left-8,y:0,width:right-left+16,height:bottom+9},null,clip);
   const plot=add("g",{"clip-path":"url(#history-clip)"});
   const path=visible.map((r,i)=>`${i?"L":"M"}${x(r)} ${y(r)}`).join(" ");
-  if(idRange)add("path",{d:`${path} L${right} ${bottom} L${left} ${bottom} Z`,fill:"url(#history-fill)",class:"history-fill"},null,plot);
-  add("path",{d:path,class:"history-line"},null,plot);
+  if(historyShowPB&&idRange)add("path",{d:`${path} L${right} ${bottom} L${left} ${bottom} Z`,fill:"url(#history-fill)",class:"history-fill"},null,plot);
+  if(historyShowPB)add("path",{d:path,class:"history-line"},null,plot);
+  if(wrVisible.length){
+    const wrPath=wrVisible.map((r,i)=>`${i?"L":"M"}${x(r)} ${y(r)}`).join(" ");
+    add("path",{d:wrPath,class:"history-wr-line"},null,plot);
+    for(const r of wrChanges){
+      const match=model.matched.get(r.id);
+      if(r.id<startId||r.id>endId||(historyShowPB&&match&&(match.localRecord??match.record)===r.record))continue;
+      const point=add("circle",{cx:x(r),cy:y(r),r:4,class:"history-wr-point",tabindex:0,
+        "aria-label":t("wrWorld")+" · "+duration(r.time)+" · "+format(r.record)},null,plot);
+      const show=e=>{
+        if(historyDrag)return;
+        const box=point.getBoundingClientRect(),details=el("div",undefined,"history-tip");
+        details.append(el("span",t("wrWorld"),"wr-compare-value"),el("strong",duration(r.time),"history-time"));
+        if(r.record.players)details.append(el("span",t("wrAuthor")+" "+r.record.players,"history-author"));
+        if(r.record.unsubmitted)details.append(el("small",t("wrUnsubmitted"),"history-meta"));
+        details.append(el("small",format(r.record),"history-meta"));
+        plot.classList.add("inspecting");point.classList.add("active");
+        tooltip.replaceChildren(details);tooltip.hidden=false;placeTip(e.clientX??box.right,e.clientY??box.top);
+      };
+      point.onpointerenter=point.onpointermove=point.onfocus=show;
+      point.onpointerleave=point.onblur=()=>{plot.classList.remove("inspecting");point.classList.remove("active");hideTip();};
+    }
+  }
   // Draw ordinary completions first so that PBs remain prominent.
   for(const r of [...visibleRuns.filter(r=>!r.isPB),...visibleRuns.filter(r=>r.isPB)]){
-    if(x(r)<left-.01||x(r)>right+.01)continue;
-    const point=add("circle",{cx:x(r),cy:y(r),r:r.isPB?5:4,class:r.isPB?"history-point":"history-point history-point-completed",tabindex:0,"aria-label":`${format(r)} · #${r.id} · ${duration(r.time)}${r.isPB?" · PB":""}`},null,plot);
+    if((r.isPB?!historyShowPB:!historyShowCompleted)||x(r)<left-.01||x(r)>right+.01)continue;
+    const match=model.matched.get(r.id);
+    const point=add("circle",{cx:x(r),cy:y(r),r:r.isPB?5:4,class:r.isPB?(match?"history-point history-point-wr":"history-point"):"history-point history-point-completed",tabindex:0,"aria-label":`${format(r)} · #${r.id} · ${duration(r.time)}${match?" · PB · WR":r.isPB?" · PB":""}`},null,plot);
     const show=e=>{
       if(historyDrag)return;
       const box=point.getBoundingClientRect();
       const details=el("div",undefined,"history-tip");
-      details.append(...historyDetails(r,format(r)));
+      const wr=wrEnabled?model.comparisons.get(r.id):null;
+      let compare=null;
+      if(match){
+        compare=el("div",undefined,"history-saving history-match-value");
+        compare.append(el("span",match.by===null?t("wrWorld"):t("wrBy")));
+        if(match.by!==null)compare.append(el("span",match.by<60*UNIT?(Math.max(0,match.by)/UNIT).toFixed(3):duration(match.by)));
+      }else if(wr){
+        const gap=r.time-wr.time,sign=gap<0?"−":gap>0?"+":"";
+        compare=el("div",undefined,"history-saving");
+        compare.append(el("span",t("wrGap")),el("span",sign+duration(Math.abs(gap)),"wr-compare-value"));
+      }
+      const rows=historyDetails(r,format(r),compare);
+      if(match?.unsubmitted)rows.splice(rows.length-1,0,el("small",t("wrUnsubmitted"),"history-meta"));
+      details.append(...rows);
       tooltip.replaceChildren(details);tooltip.hidden=false;plot.classList.add("inspecting");point.classList.add("active");
       placeTip(e.clientX??box.right,e.clientY??box.top);
     };
@@ -1223,7 +1388,7 @@ async function load(file){
     validateFile(file);
     const parsed=readRun(await file.text());
     if(id!==request)return;
-    otherRequest++;run=parsed;filename=file.name;compare="pb";against="best";deltaComparison="previous";otherFileTarget="against";expanded.clear();pin=hovering=focused=null;clearError();
+    otherRequest++;resetWR();run=parsed;filename=file.name;compare="pb";against="best";deltaComparison="previous";otherFileTarget="against";expanded.clear();pin=hovering=focused=null;clearError();
     document.body.classList.remove("is-empty");
     tabs.hidden=false;historySpan=1;historyStart=0;
     $("skip-data").hidden=false;
@@ -1287,7 +1452,7 @@ const palette={
   blue:{dark:"#83aaff",light:"#2559b0"},
   violet:{dark:"#c4a1ff",light:"#7443b1"}
 };
-const preferences={theme:"system",language:"en",save:"green",loss:"red"};
+const preferences={theme:"system",language:"en",save:"green",loss:"red",wrTolerance:.2};
 const preferenceKey="speedgraph.preferences";
 try{
   const saved=JSON.parse(localStorage.getItem(preferenceKey)||"{}")||{};
@@ -1295,6 +1460,7 @@ try{
   if(Object.hasOwn(copy,saved.language))preferences.language=saved.language;
   if(Object.hasOwn(palette,saved.save))preferences.save=saved.save;
   if(Object.hasOwn(palette,saved.loss))preferences.loss=saved.loss;
+  if(typeof saved.wrTolerance==="number"&&Number.isFinite(saved.wrTolerance)&&saved.wrTolerance>=0)preferences.wrTolerance=saved.wrTolerance;
   if(preferences.save===preferences.loss)preferences.loss=preferences.save==="red"?"green":"red";
 }catch{}
 function persistPreferences(){
@@ -1310,6 +1476,8 @@ function applyColors(){
       button.setAttribute("aria-pressed",String(button.dataset.color===preferences[kind]));
     }
   }
+  root.style.setProperty("--wr-match-color",palette[preferences.save==="blue"?"green":"blue"][theme]);
+  root.style.setProperty("--wr-color",palette[preferences.save==="yellow"?"red":"yellow"][theme]);
   root.dataset.customColors=String(preferences.save!=="green"||preferences.loss!=="red");
   // Cyan and warm hues must blend via blue/purple, not via green.
   const warm=new Set(["red","orange","yellow"]);
@@ -1344,6 +1512,31 @@ $("theme").onclick=e=>{
 };
 systemTheme.addEventListener("change",applyTheme);
 $("reset-colors").onclick=()=>{preferences.save="green";preferences.loss="red";persistPreferences();applyColors();};
+const toleranceInput=$("wr-tolerance");
+function updateTolerance(value){
+  if(Number.isFinite(value)&&value>=0&&value!==preferences.wrTolerance){
+    preferences.wrTolerance=value;persistPreferences();
+    if(run&&!$("history").hidden)renderHistory();
+  }
+  toleranceInput.value=String(preferences.wrTolerance);
+  toleranceInput.setAttribute("aria-valuenow",String(preferences.wrTolerance));
+}
+function readTolerance(){
+  const raw=toleranceInput.value.trim().replace(",",".");
+  return /^\d+(?:\.\d*)?$|^\.\d+$/.test(raw)?Number(raw):preferences.wrTolerance;
+}
+function stepTolerance(direction){
+  const n=Math.max(0,Math.round((readTolerance()+direction*.1)*1e10)/1e10);
+  updateTolerance(n);
+}
+updateTolerance(preferences.wrTolerance);
+toleranceInput.addEventListener("change",()=>updateTolerance(readTolerance()));
+toleranceInput.addEventListener("keydown",e=>{
+  if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();stepTolerance(e.key==="ArrowUp"?1:-1);}
+  if(e.key==="Enter"){e.preventDefault();updateTolerance(readTolerance());}
+});
+$("wr-tolerance-up").onclick=()=>stepTolerance(1);
+$("wr-tolerance-down").onclick=()=>stepTolerance(-1);
 const settingsDialog=$("settings-dialog");
 $("settings-open").onclick=()=>{ $("tooltip").hidden=true;settingsDialog.showModal(); };
 $("settings-close").onclick=()=>settingsDialog.close();
@@ -1354,6 +1547,9 @@ function language(next){
   for(const n of document.querySelectorAll("[data-text]"))n.textContent=t(n.dataset.text);
   $("language").value=next;
   for(const [id,k] of [["file","file"],["other-file","otherFile"],["graph","chart"],["thresholds","thresholds"],["delta-comparison","deltaComparison"],["language","language"],["settings-open","settings"],["settings-close","closeSettings"]])$(id).setAttribute("aria-label",t(k));
+  $("wr-help").setAttribute("aria-label",t("wrHelp"));
+  $("wr-tolerance-up").setAttribute("aria-label",t("wrToleranceUp"));
+  $("wr-tolerance-down").setAttribute("aria-label",t("wrToleranceDown"));
   $("settings-open").title=t("settings");$("settings-close").title=t("closeSettings");
   if(errorKey)$("error").textContent=t(errorKey);
   hovering=focused=null;buildPalettes();applyTheme();
