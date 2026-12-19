@@ -58,8 +58,8 @@ function ticks(text) {
   const n = (((Number(m[2]||0)*24+Number(m[3]))*60+Number(m[4]))*60+Number(m[5]))*UNIT+Number((m[6]||"").padEnd(7,"0"));
   return Number.isSafeInteger(n) ? (m[1] ? -n : n) : null;
 }
-Object.assign(copy.en,{currentTab:"Current PB",historyTab:"History",progression:"PB progression",historySummary:"Record history",recordDate:"Date",attempt:"Attempt",improvement:"Time saved",historyEmpty:"No completed attempts with Game Time in this file.",views:"Run views"});
-Object.assign(copy.ru,{currentTab:"Текущий рекорд",historyTab:"История",progression:"Прогресс рекорда",historySummary:"История рекордов",recordDate:"Дата",attempt:"Попытка",improvement:"Выигрыш",historyEmpty:"В файле нет завершённых попыток с игровым временем.",views:"Вкладки забега"});
+Object.assign(copy.en,{currentTab:"Current PB",historyTab:"History",progression:"PB progression",historySummary:"PB history",recordCount:n=>n===1?"1 PB":n+" PBs",recordDate:"Date",attempt:"Attempt",improvement:"Time saved",historyEmpty:"No completed attempts with Game Time in this file.",views:"Run views"});
+Object.assign(copy.ru,{currentTab:"Текущий рекорд",historyTab:"История",progression:"Прогресс рекорда",historySummary:"История PB",recordCount:n=>n+" "+(n%100>=11&&n%100<=14?"рекордов":n%10===1?"рекорд":n%10>=2&&n%10<=4?"рекорда":"рекордов"),recordDate:"Дата",attempt:"Попытка",improvement:"Выигрыш",historyEmpty:"В файле нет завершённых попыток с игровым временем.",views:"Вкладки забега"});
 Object.assign(copy.en,{completedRuns:"Other completed runs",dateUnknown:"Date unknown",unconfirmedHistory:n=>`Excluded attempts faster than the saved PB without final-segment history: ${n}.`});
 Object.assign(copy.ru,{completedRuns:"Другие завершённые забеги",dateUnknown:"Дата неизвестна",unconfirmedHistory:n=>`Исключено попыток быстрее сохранённого PB без истории финального сегмента: ${n}.`});
 function attemptDate(raw){
@@ -475,7 +475,7 @@ function groupTimeCell(g,subset){
   const best=bestFullGroup(run,subset.map(r=>r.i));
   if(best===null)return cell;
   const loss=diff(current,best),gold=isGold(loss);
-  const label=gold?t("gold"):delta(loss)+" "+t("seconds");
+  const label=gold?t("gold"):delta(loss);
   cell.classList.add("course-time");
   cell.tabIndex=0;
   cell.setAttribute("aria-label",groupName(g)+" · "+duration(current)+" · "+t("bestFullSplit")+" "+duration(best)+" · "+label);
@@ -624,11 +624,11 @@ function showTip(btn,r,point){
   if(groupTipCell||activeWarning||tooltip.classList.contains("is-interactive"))hideTip();
   if(activeTip!==btn||tooltip.hidden){
     const label=deltaText(r);
-    tooltip.replaceChildren(chartTooltip(r.name,label+(r.delta===null||label===t("gold")?"":" "+t("seconds")),"colored "+tone(r),r.i,[compare,against,"pb","best","avg"]));
+    tooltip.replaceChildren(chartTooltip(r.name,label,"colored "+tone(r),r.i,[compare,against,"pb","best","avg"]));
     const mean=runningMeans[r.i];
     if(showRunningAverage&&mean!=null){
       const values=el("dl",undefined,"tip-times mean-tip");
-      values.append(el("dt",t("runningAverage")),el("dd",delta(mean)+" "+t("seconds")));
+      values.append(el("dt",t("runningAverage")),el("dd",delta(mean)));
       tooltip.firstElementChild.append(values);
     }
     tooltip.hidden=false;activeTip=btn;highlight();
@@ -774,7 +774,7 @@ function draw(){
   const pos=v=>9+(invertTimeloss?(v-min):(max-v))/(max-min)*83;
   const lastMean=meanPoints.findLast(p=>p.delta!==null)?.delta??null;
   $("mean-legend").hidden=lastMean===null;
-  $("mean-value").textContent=lastMean===null?"":delta(lastMean)+" "+t("seconds");
+  $("mean-value").textContent=lastMean===null?"":delta(lastMean);
   const zero=pos(0);
   const style=getComputedStyle(graph);
   const axisWidth=parseFloat(style.getPropertyValue("--chart-axis"))||56;
@@ -1001,7 +1001,7 @@ function renderDeltaGraph(){
   for(const p of valid){
     const cls=p.gold?"delta-gold":deltaColor(p.delta),status=t(p.delta<0?"ahead":p.delta>0?"behind":"even");
     const marker=add("circle",{cx:x(p.i),cy:y(p.delta),r:p.gold?(points.length>60?3.5:4.5):(points.length>60?2.5:3.5),class:"delta-point "+cls,tabindex:0,
-      "aria-label":p.name+" · "+(p.gold?t("gold")+" · ":"")+status+" "+delta(p.delta)+" "+t("seconds")+" · "+t("currentPB")+" "+duration(p.current)+" · "+deltaSelect.selectedOptions[0].textContent+" "+duration(p.reference)});
+      "aria-label":p.name+" · "+(p.gold?t("gold")+" · ":"")+status+" "+delta(p.delta)+" · "+t("currentPB")+" "+duration(p.current)+" · "+deltaSelect.selectedOptions[0].textContent+" "+duration(p.reference)});
     registerInspection(p.i,marker);
     const show=e=>{
       if(active!==marker||tooltip.hidden||!tooltip.querySelector(".delta-tooltip")){hideTip();active=marker;
@@ -1009,7 +1009,7 @@ function renderDeltaGraph(){
         for(const item of activeItems)item.classList.add("active");
         svg.classList.add("is-inspecting");
         guide.setAttribute("visibility","visible");guide.setAttribute("x1",x(p.i));guide.setAttribute("x2",x(p.i));
-        tooltip.replaceChildren(chartTooltip(p.name,(p.gold?t("gold")+" · ":"")+delta(p.delta)+" "+t("seconds"),cls,p.i,["pb",deltaComparison,"best"],p));
+        tooltip.replaceChildren(chartTooltip(p.name,(p.gold?t("gold")+" · ":"")+delta(p.delta),cls,p.i,["pb",deltaComparison,"best"],p));
         tooltip.hidden=false;
       }
       const box=marker.getBoundingClientRect();
@@ -1173,8 +1173,29 @@ historyChart.onpointermove=e=>{
   if(historyDrag?.id===e.pointerId)setHistoryView(historyDrag.start-(e.clientX-historyDrag.x)*historySpan/Math.max(1,historyChart.clientWidth-105),historySpan);
 };
 historyChart.onlostpointercapture=()=>{historyDrag=null;historyChart.classList.remove("dragging");};
+function historySaved(r){
+  return r.saved===null?null:"−"+(r.saved>=60*UNIT?duration(r.saved):(r.saved/UNIT).toFixed(3));
+}
+function historyWRBy(match){
+  return match.by===null?null:match.by<60*UNIT?(Math.max(0,match.by)/UNIT).toFixed(3):duration(match.by);
+}
+function historyWRGap(r,wr){
+  const gap=r.time-wr.time,sign=gap<0?"−":gap>0?"+":"";
+  return sign+duration(Math.abs(gap));
+}
+function historyWRCell(r,model){
+  const cell=el("td",undefined,"record-wr");
+  const match=model.matched.get(r.id),wr=model.comparisons.get(r.id);
+  if(match){
+    const by=historyWRBy(match);
+    cell.append(el("span",by===null?t("wrWorld"):t("wrBy")+" "+by,"record-wr-match"));
+    if(match.unsubmitted)cell.append(el("small",t("wrUnsubmitted"),"record-wr-meta"));
+  }else if(wr)cell.append(el("span",historyWRGap(r,wr),"wr-compare-value"));
+  else cell.textContent="—";
+  return cell;
+}
 function historyDetails(r,date,comparison=null){
-  const saved=r.saved===null?null:"−"+(r.saved>=60*UNIT?duration(r.saved):(r.saved/UNIT).toFixed(3)+" "+t("seconds"));
+  const saved=historySaved(r);
   const details=[el("strong",duration(r.time),"history-time")];
   if(saved){
     const change=el("div",undefined,"history-saving");
@@ -1198,7 +1219,7 @@ function historyScale(min,max){
   }
   return {min:first*step,max:last*step,ticks:Array.from({length:last-first+1},(_,i)=>(first+i)*step)};
 }
-let historyListRun=null,historyListLang=null,historyListWR=null,historyListTolerance=null;
+let historyListRun=null,historyListLang=null,historyListWR=null,historyListTolerance=null,historyListWREnabled=null;
 function renderHistory(){
   const model=WorldRecords.historyModel(run.completed,wrData?.records??[],preferences.wrTolerance);
   const completed=model.attempts,records=completed.filter(r=>r.isPB),chart=$("history-chart");
@@ -1219,12 +1240,26 @@ function renderHistory(){
   if(!records.length)return;
   const dates=new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeZone:"UTC"});
   const format=r=>Number.isFinite(r.date)?dates.format(r.date):t("dateUnknown");
-  if(historyListRun!==run||historyListLang!==lang||historyListWR!==wrData||historyListTolerance!==preferences.wrTolerance){
-    historyListRun=run;historyListLang=lang;historyListWR=wrData;historyListTolerance=preferences.wrTolerance;
-    $("history-rows").replaceChildren(...records.map(r=>{
-      const item=el("li");item.append(...historyDetails(r,format(r)));return item;
+  if(historyListRun!==run||historyListLang!==lang||historyListWR!==wrData||historyListTolerance!==preferences.wrTolerance||historyListWREnabled!==wrEnabled){
+    historyListRun=run;historyListLang=lang;historyListWR=wrData;historyListTolerance=preferences.wrTolerance;historyListWREnabled=wrEnabled;
+    $("history-wr-header").hidden=!wrEnabled;
+    $("history-record-count").textContent=t("recordCount")(records.length);
+    // Reverse only the displayed history, never the chronological model used by the graph.
+    $("history-rows").replaceChildren(...records.slice().reverse().map((r,i)=>{
+      const item=el("tr",undefined,i===0?"record-latest":undefined);
+      if(i===0)item.setAttribute("aria-current","true");
+      const marker=el("td",undefined,"record-marker");
+      marker.setAttribute("aria-hidden","true");
+      marker.append(el("span",undefined,"record-dot"));
+      const time=el("td",undefined,"record-time");
+      time.append(el("strong",duration(r.time)));
+      const saved=historySaved(r);
+      item.append(marker,time,el("td",saved??"—",saved===null?"record-no-save":"record-save"));
+      if(wrEnabled)item.append(historyWRCell(r,model));
+      item.append(el("td",format(r),"record-date"),el("td","#"+r.id,"record-attempt"));
+      return item;
     }));
-    $("history-rows").scrollLeft=0;
+    $("history-rows").closest(".record-table-wrap").scrollLeft=0;
   }
   const w=Math.max(280,chart.clientWidth), h=516, left=77, right=w-28, top=20, bottom=h-41;
   const first=completed[0],last=completed.at(-1);
@@ -1310,11 +1345,10 @@ function renderHistory(){
       if(match){
         compare=el("div",undefined,"history-saving history-match-value");
         compare.append(el("span",match.by===null?t("wrWorld"):t("wrBy")));
-        if(match.by!==null)compare.append(el("span",match.by<60*UNIT?(Math.max(0,match.by)/UNIT).toFixed(3):duration(match.by)));
+        if(match.by!==null)compare.append(el("span",historyWRBy(match)));
       }else if(wr){
-        const gap=r.time-wr.time,sign=gap<0?"−":gap>0?"+":"";
         compare=el("div",undefined,"history-saving");
-        compare.append(el("span",t("wrGap")),el("span",sign+duration(Math.abs(gap)),"wr-compare-value"));
+        compare.append(el("span",t("wrGap")),el("span",historyWRGap(r,wr),"wr-compare-value"));
       }
       const rows=historyDetails(r,format(r),compare);
       if(match?.unsubmitted)rows.splice(rows.length-1,0,el("small",t("wrUnsubmitted"),"history-meta"));
