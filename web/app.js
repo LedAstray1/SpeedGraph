@@ -14,8 +14,8 @@ Object.assign(copy.ru,{gold:"Голд",meanLoss:"Средняя потеря"});
 Object.assign(copy.en,{gold:"Gold",meanLoss:"Average loss"});
 Object.assign(copy.ru,{compare:"Compare",against:"Against",avg:"Средний сегмент",med:"Медианный сегмент",bestSplit:"Лучшие сплиты",pbSegment:"Сегмент в PB",difference:"Разница",missingPair:n=>"Не хватает данных для сравнения: "+n+" сегм. Пропуски не считаются нулями."});
 Object.assign(copy.en,{compare:"Compare",against:"Against",avg:"Average Segment",med:"Median Segment",bestSplit:"Best Split Times",pbSegment:"PB Segment",difference:"Difference",missingPair:n=>"Comparison data is missing for "+n+" segments. Missing values are not counted as zero."});
-Object.assign(copy.ru,{compare:"Сравнить",against:"С чем",modePb:"Личный рекорд",modeBest:"Лучшие сегменты",modeAvg:"Средние сегменты",modeMed:"Медианные сегменты",modeBst:"Лучшие сплиты",modeOther:"Другой ран",otherRun:"Другой ран",otherFile:"Файл другого забега",otherHelp:"Сначала открой основной файл .lss.",routeMismatch:"У файлов разные карты или порядок сплитов. Выбери другой забег по тому же маршруту.",sameRun:"В этом файле тот же личный рекорд, что и в основном. Выбери другой забег.",otherMissing:"В другом файле нет личного рекорда в Game Time."});
-Object.assign(copy.en,{modePb:"Personal Best",modeBest:"Best Segments",modeAvg:"Average",modeMed:"Median",modeBst:"Best Split Times",modeOther:"Other Run",otherRun:"Other Run",otherFile:"Other LiveSplit file",otherHelp:"Open the main .lss file first.",routeMismatch:"The maps or split order differ. Choose another run on the same route.",sameRun:"This file has the same Personal Best as the main file. Choose a different run.",otherMissing:"The other file has no Personal Best in Game Time."});
+Object.assign(copy.ru,{compare:"Сравнить",against:"С чем",modePb:"Личный рекорд",modeBest:"Лучшие сегменты",modeAvg:"Средние сегменты",modeMed:"Медианные сегменты",modeBst:"Лучшие сплиты",modeOther:"Другой ран",otherRun:"Другой ран",otherFile:"Файл другого забега",otherHelp:"Сначала открой основной файл .lss.",routeMismatch:"Количество сплитов в файлах не совпадает.",otherMissing:"В другом файле нет личного рекорда в Game Time."});
+Object.assign(copy.en,{modePb:"Personal Best",modeBest:"Best Segments",modeAvg:"Average",modeMed:"Median",modeBst:"Best Split Times",modeOther:"Other Run",otherRun:"Other Run",otherFile:"Other LiveSplit file",otherHelp:"Open the main .lss file first.",routeMismatch:"The files have different numbers of splits.",otherMissing:"The other file has no Personal Best in Game Time."});
 Object.assign(copy.ru,{route:"Сегмент",replaceOther:"Загрузить другой ран…"});
 Object.assign(copy.en,{route:"Segment",replaceOther:"Load another run…"});
 const modes={pb:"modePb",best:"modeBest",avg:"modeAvg",med:"modeMed",bst:"modeBst",other:"modeOther"};
@@ -1709,11 +1709,10 @@ async function loadOther(file,target="against"){
     validateFile(file);
     const parsed=readRun(await file.text(),true);
     if(id!==otherRequest||run!==primary)return;
-    const norm=s=>s.normalize("NFKC").toLowerCase();
-    if(norm(parsed.game)!==norm(run.game)||parsed.rows.length!==run.rows.length||parsed.rows.some((r,i)=>norm(r.name)!==norm(run.rows[i].name)))throw Error("routeMismatch");
+    // Match Other Run by index alone; the primary run owns all display labels and groups.
+    if(parsed.rows.length!==primary.rows.length)throw Error("routeMismatch");
     const pb=parsed.series.pb;
-    if(!pb.some(r=>r.segment!==null))throw Error("otherMissing");
-    if(pb.every((r,i)=>r.split===run.series.pb[i].split))throw Error("sameRun");
+    if(!pb.some(r=>r.split!==null))throw Error("otherMissing");
     run.series.other=pb;
     if(target==="delta")deltaComparison="other";else against="other";
     pin=hovering=focused=null;clearError();comparisonChoices();render();
