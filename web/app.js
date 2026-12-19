@@ -416,6 +416,17 @@ function warningBasis(w){
     (w.resetting?(lang==="ru"?" Место ресета оценено по истории сплитов.":" Reset locations are estimated from split history."):"");
 }
 function practiceHint(){return lang==="ru"?"Стоит потренировать этот сплит.":"Consider practicing this split.";}
+function warningTitle(w){
+  return w.resetting?(lang==="ru"?"Сплит с частыми ресетами":"Reset-heavy split"):(lang==="ru"?"Нестабильный сплит":"Inconsistent split");
+}
+function warningIcon(w){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  for(const [key,value] of Object.entries({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true",focusable:"false"}))svg.setAttribute(key,value);
+  const path=document.createElementNS(svg.namespaceURI,"path");
+  path.setAttribute("d",w.resetting?"M6.5 18.3a8.3 8.3 0 1 0-2-9.8M3.2 4.2l1.3 4.3 4.3-1.3":"M3.5 16 7.5 5 11 19l3.5-7h6M17 8.5l3.5 3.5-3.5 3.5");
+  svg.append(path);
+  return svg;
+}
 function warningDetails(w){
   const box=el("div",undefined,"warning-details"),head=el("div",undefined,"warning-head");
   const info=el("span",undefined,"warning-info-wrap"),button=el("button","i","warning-info");
@@ -427,19 +438,21 @@ function warningDetails(w){
   button.onfocus=()=>reveal(true);button.onblur=()=>reveal(false);
   button.onclick=()=>reveal(true);
   info.append(button,note);
-  head.append(el("strong",lang==="ru"?"⚠️ Нестабильный сплит":"⚠️ Inconsistent split"),info);
+  const title=el("strong",undefined,"warning-title");title.append(warningIcon(w),document.createTextNode(warningTitle(w)));
+  head.append(title,info);
   const metrics=el("dl",undefined,"warning-metrics");
   for(const [label,value] of warningLines(w))metrics.append(el("dt",label+":"),el("dd",value));
   box.append(head,metrics,el("div",practiceHint(),"warning-practice"));
   return box;
 }
 function warningButton(name,w){
-  const b=el("button","⚠️","split-warning");b.type="button";
-  b.setAttribute("aria-label",name+". "+warningLines(w).map(([k,v])=>k+": "+v).join(". ")+". "+practiceHint());
+  const b=el("button",undefined,"split-warning");b.type="button";
+  b.dataset.warning=w.resetting?"reset":"inconsistent";b.append(warningIcon(w));
+  b.setAttribute("aria-label",name+". "+warningTitle(w)+". "+warningLines(w).map(([k,v])=>k+": "+v).join(". ")+". "+practiceHint());
   const show=()=>{
     cancelTipClose();
     if(activeWarning!==b||tooltip.hidden){
-      hideTip();tooltip.replaceChildren(warningDetails(w));tooltip.hidden=false;activeWarning=b;setInteractiveTip();
+      hideTip();tooltip.replaceChildren(warningDetails(w));tooltip.hidden=false;activeWarning=b;setInteractiveTip(warningTitle(w));
       const rect=b.getBoundingClientRect();placeInteractiveTip(rect.right,rect.top,rect.left);
     }
   };
@@ -448,6 +461,13 @@ function warningButton(name,w){
   b.onpointerleave=b.onblur=clear;
   b.onkeydown=e=>focusTipInfo(e,b);
   return b;
+}
+// Keep the two independently computed flags visible and inspectable.
+function warningButtons(name,w){
+  const icons=el("span",undefined,"split-warnings");
+  if(w.resetting)icons.append(warningButton(name,{...w,frequent:false}));
+  if(w.frequent)icons.append(warningButton(name,{...w,resetting:false}));
+  return icons;
 }
 function groupTimeCell(g,subset){
   const current=sum(subset,"segment"),cell=el("td",duration(current));
@@ -493,7 +513,7 @@ function splitRow(r,standalone=false,hidden=false){
   mapName.append(document.createTextNode(r.name));
   mapLine.append(mapName);
   const mapWarning=volatility(run,[r.i]);
-  if(mapWarning)mapLine.append(warningButton(r.name,mapWarning));
+  if(mapWarning)mapLine.append(warningButtons(r.name,mapWarning));
   label.append(mapLine);
   item.append(label,el("td",duration(r.split)),el("td",duration(r.segment)),el("td",duration(r.best)),splitDeltaCell(deltaText(r),tone(r)));
   return item;
@@ -517,7 +537,7 @@ function table(){
     nameLine.append(button);
     nameLine.onclick=e=>{if(e.target===nameLine)button.click();};
     const groupWarning=volatility(run,subset.map(r=>r.i));
-    if(groupWarning)nameLine.append(warningButton(groupName(g),groupWarning));
+    if(groupWarning)nameLine.append(warningButtons(groupName(g),groupWarning));
     name.append(nameLine);tr.append(name,el("td",duration(computed[g.last]?.split??null)),groupTimeCell(g,subset),el("td",duration(sum(subset,"best"))));
     tr.append(splitDeltaCell(delta(group.delta),tone(group,["avg","med"])));rows.push(tr);
     for(const r of subset)rows.push(splitRow(r,false,!open));
@@ -555,7 +575,7 @@ function thresholds(list){
 const tooltip=$("tooltip");
 let activeTip=null,groupTipCell=null,activeWarning=null,tipCloseTimer=null,resetDeltaInspection=null;
 function cancelTipClose(){clearTimeout(tipCloseTimer);tipCloseTimer=null;}
-function setInteractiveTip(){tooltip.classList.add("is-interactive");tooltip.setAttribute("role","dialog");tooltip.setAttribute("aria-label",lang==="ru"?"Нестабильный сплит":"Inconsistent split");}
+function setInteractiveTip(label){tooltip.classList.add("is-interactive");tooltip.setAttribute("role","dialog");tooltip.setAttribute("aria-label",label);}
 function hideTip(){resetDeltaInspection?.();cancelTipClose();tooltip.hidden=true;tooltip.classList.remove("is-interactive");tooltip.setAttribute("role","tooltip");tooltip.removeAttribute("aria-label");groupTipCell=null;activeWarning=null;if(activeTip){activeTip=null;highlight();}}
 function deferTipClose(){
   cancelTipClose();

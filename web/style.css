@@ -233,8 +233,11 @@ main .panel,main .metrics,#history-rows li{border-color:transparent}
 /* History-based practice hints, separate from the expand/collapse control. */
 .split-name-line{display:flex;align-items:center;gap:4px;justify-content:flex-start}
 .split-name-line .course-toggle{flex:0 1 auto;min-width:0;width:auto}
-.split-warning{flex:0 0 auto;display:grid;place-items:center;padding:0;width:24px;height:24px;min-height:0;margin:0;border:0;border-radius:6px;background:transparent;font-size:15px;cursor:help}
-.split-warning:hover,.split-warning:focus-visible{background:var(--surface)}
+.split-warnings{display:inline-flex;align-items:center;gap:2px;flex:none}
+.split-warning{flex:0 0 auto;display:grid;place-items:center;padding:0;width:24px;height:24px;min-height:0;margin:0;border:0;border-radius:6px;background:transparent;color:var(--soft);cursor:help}
+.split-warning:hover,.split-warning:focus-visible{background:var(--switch-hover);color:var(--ink)}
+.split-warning svg,.warning-title svg{display:block;width:18px;height:18px;flex:none}
+.warning-title{display:flex;align-items:center;gap:7px}
 .tooltip.is-interactive{pointer-events:auto}
 .tooltip.is-interactive::before{content:"";position:absolute;inset:-5px;z-index:-1}
 .warning-details{position:relative;display:grid;gap:8px;min-width:min(248px,calc(100vw - 40px));max-width:min(340px,calc(100vw - 40px));white-space:normal;line-height:1.45}
