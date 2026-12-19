@@ -1042,6 +1042,8 @@ Object.assign(copy.en,{resetZoom:"Reset",zoomIn:"Zoom in",zoomOut:"Zoom out"});
 Object.assign(copy.ru,{resetZoom:"Сброс",zoomIn:"Приблизить",zoomOut:"Отдалить"});
 Object.assign(copy.en,{wrCompare:"Compare to WR",wrChange:"Change source",wrWorld:"World record",wrOnline:"Add from speedrun.com",wrUpload:"Upload .csv",wrHelp:"On speedrun.com, select the exact category and filters, open History chart and download CSV. Select that file here.",wrExample:"Example",wrLink:"Link to the exact leaderboard / history chart",wrLoad:"Load history",wrCsvInvalid:"Could not read the CSV. Use the History chart export with Date and Time Seconds columns.",wrNoMatch:"Could not uniquely match the game, category and filters in your splits. Upload the exact History chart CSV instead.",wrApiError:"Could not load history from speedrun.com. Try again or upload the History chart CSV.",wrLoading:"Loading WR history…",wrLoaded:n=>n+" records loaded",wrNoDates:"No matching WR dates in the attempt history.",wrGap:"Against WR",wrBy:"WR by",wrUnsubmitted:"Unsubmitted",wrToleranceUp:"Increase tolerance",wrToleranceDown:"Decrease tolerance",wrAuthor:"By",wrTolerance:"Mark PB as WR if slower by",wrSource:"Source",wrUnknownDate:"WR is matched by attempt date."});
 Object.assign(copy.ru,{wrCompare:"Сравнить с WR",wrChange:"Сменить источник",wrWorld:"Мировой рекорд",wrOnline:"Добавить со speedrun.com",wrUpload:"Загрузить .csv",wrHelp:"На speedrun.com выбери нужную категорию и фильтры, открой History chart и скачай CSV. Затем выбери этот файл здесь.",wrExample:"Пример",wrLink:"Ссылка на таблицу рекордов / History chart нужной категории",wrLoad:"Загрузить историю",wrCsvInvalid:"Не удалось прочитать CSV. Нужен экспорт History chart с колонками Date и Time Seconds.",wrNoMatch:"Не удалось однозначно найти игру, категорию и фильтры из сплитов. Загрузи CSV из нужного History chart.",wrApiError:"Не удалось загрузить историю speedrun.com. Попробуй снова или загрузи CSV из History chart.",wrLoading:"Загрузка истории WR…",wrLoaded:n=>"Загружено рекордов: "+n,wrNoDates:"Нет подходящих дат WR для попыток.",wrGap:"Относительно WR",wrBy:"WR на",wrUnsubmitted:"Не отправлен",wrToleranceUp:"Увеличить допуск",wrToleranceDown:"Уменьшить допуск",wrAuthor:"Автор:",wrTolerance:"Считать PB мировым рекордом при отставании до",wrSource:"Источник",wrUnknownDate:"WR соответствует дате попытки."});
+Object.assign(copy.en,{internetAccess:"Allow internet access",internetRequired:"Internet access required",internetMessage:"SpeedGraph needs to connect to speedrun.com to load world record history. Requests use game and category information; your splits file and attempt times stay local.",internetHint:"You can turn internet access off at any time in Settings.",internetDecline:"Not now",internetAllow:"Enable access",wrInternetDisabled:"Internet access is disabled. You can still upload a CSV."});
+Object.assign(copy.ru,{internetAccess:"Разрешить доступ в интернет",internetRequired:"Требуется доступ в интернет",internetMessage:"Для загрузки истории мировых рекордов SpeedGraph подключится к speedrun.com. В запросах используются данные игры и категории; файл сплитов и времена попыток остаются на устройстве.",internetHint:"Доступ в интернет можно отключить в настройках в любой момент.",internetDecline:"Не сейчас",internetAllow:"Разрешить доступ",wrInternetDisabled:"Доступ в интернет отключён. Можно загрузить CSV."});
 let wrData=null,wrEnabled=false,wrRequest=0,wrAbort=null,historyShowPB=true,historyShowCompleted=true;
 const wrPopover=$("wr-popover");
 function wrDialogStatus(message=""){
@@ -1062,8 +1064,8 @@ $("wr-compare").onclick=()=>{
   if(!wrPopover.hidden){closeWR();return;}
   wrPopover.hidden=false;$("wr-compare").setAttribute("aria-expanded","true");
 };
-document.addEventListener("click",e=>{if(!e.target.closest(".wr-picker"))closeWR();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wrPopover.hidden){closeWR();$("wr-compare").focus();}});
+document.addEventListener("click",e=>{if(!e.target.closest(".wr-picker, #internet-dialog"))closeWR();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wrPopover.hidden&&!$("internet-dialog").open){closeWR();$("wr-compare").focus();}});
 $("legend-pb").onclick=()=>{historyShowPB=!historyShowPB;hideTip();renderHistory();};
 $("legend-completed").onclick=()=>{historyShowCompleted=!historyShowCompleted;hideTip();renderHistory();};
 $("wr-legend").onclick=()=>{wrEnabled=!wrEnabled;hideTip();renderHistory();};
@@ -1079,7 +1081,12 @@ $("wr-file").onchange=async()=>{
     installWR({records,label:file.name,url:"https://www.speedrun.com/"});
   }catch(e){if(id===wrRequest)wrDialogStatus(t("wrCsvInvalid"));}
 };
-$("wr-online").onclick=async()=>{
+$("wr-online").onclick=()=>{
+  if(!preferences.internetAccess){requestInternetAccess(true);return;}
+  loadWRFromOnline();
+};
+async function loadWRFromOnline(){
+  if(!preferences.internetAccess||!run)return;
   cancelWRRequest();
   const primary=run,id=wrRequest,controller=new AbortController();wrAbort=controller;
   $("wr-online").disabled=true;wrDialogStatus(t("wrLoading"));
@@ -1095,7 +1102,7 @@ $("wr-online").onclick=async()=>{
     installWR(data);
   }catch(e){if(id===wrRequest&&!controller.signal.aborted)wrDialogStatus(Object.hasOwn(copy[lang],e.message)?t(e.message):t("wrApiError"));}
   finally{if(id===wrRequest){$("wr-online").disabled=false;wrAbort=null;}}
-};
+}
 function updateWRControls(samples){
   $("wr-compare").dataset.active=String(wrEnabled);
   $("legend-pb").setAttribute("aria-pressed",String(historyShowPB));
@@ -1452,7 +1459,7 @@ const palette={
   blue:{dark:"#83aaff",light:"#2559b0"},
   violet:{dark:"#c4a1ff",light:"#7443b1"}
 };
-const preferences={theme:"system",language:"en",save:"green",loss:"red",wrTolerance:.2};
+const preferences={theme:"system",language:"en",save:"green",loss:"red",wrTolerance:.2,internetAccess:false};
 const preferenceKey="speedgraph.preferences";
 try{
   const saved=JSON.parse(localStorage.getItem(preferenceKey)||"{}")||{};
@@ -1460,12 +1467,46 @@ try{
   if(Object.hasOwn(copy,saved.language))preferences.language=saved.language;
   if(Object.hasOwn(palette,saved.save))preferences.save=saved.save;
   if(Object.hasOwn(palette,saved.loss))preferences.loss=saved.loss;
+  preferences.internetAccess=saved.internetAccess===true;
   if(typeof saved.wrTolerance==="number"&&Number.isFinite(saved.wrTolerance)&&saved.wrTolerance>=0)preferences.wrTolerance=saved.wrTolerance;
   if(preferences.save===preferences.loss)preferences.loss=preferences.save==="red"?"green":"red";
 }catch{}
 function persistPreferences(){
   try{localStorage.setItem(preferenceKey,JSON.stringify(preferences));}catch{}
 }
+const internetDialog=$("internet-dialog"),internetSwitch=$("internet-access");
+let resumeOnlineWR=false;
+function renderInternetAccess(){
+  internetSwitch.setAttribute("aria-pressed",String(preferences.internetAccess));
+}
+function setInternetAccess(allowed){
+  preferences.internetAccess=allowed===true;
+  WorldRecords.setInternetAccess(preferences.internetAccess);
+  if(!preferences.internetAccess){
+    if(wrAbort){cancelWRRequest();wrDialogStatus(t("wrInternetDisabled"));}
+  }else wrDialogStatus();
+  persistPreferences();renderInternetAccess();
+}
+function requestInternetAccess(resume=false){
+  resumeOnlineWR=resume;
+  hideTip();
+  if(!internetDialog.open)internetDialog.showModal();
+}
+internetSwitch.onclick=()=>{
+  if(preferences.internetAccess)setInternetAccess(false);
+  else requestInternetAccess();
+};
+$("internet-decline").onclick=()=>internetDialog.close("declined");
+$("internet-allow").onclick=()=>{
+  const resume=resumeOnlineWR;
+  setInternetAccess(true);
+  internetDialog.close("allowed");
+  if(resume)loadWRFromOnline();
+};
+internetDialog.addEventListener("cancel",()=>{resumeOnlineWR=false;});
+internetDialog.addEventListener("close",()=>{resumeOnlineWR=false;});
+WorldRecords.setInternetAccess(preferences.internetAccess);
+renderInternetAccess();
 function applyColors(){
   const theme=root.dataset.theme;
   for(const kind of ["save","loss"]){
@@ -1545,7 +1586,7 @@ settingsDialog.addEventListener("close",()=> $("settings-open").focus());
 function language(next){
   lang=next;preferences.language=next;root.lang=next;document.title=t("title");
   for(const n of document.querySelectorAll("[data-text]"))n.textContent=t(n.dataset.text);
-  $("language").value=next;
+  $("language").value=next;renderInternetAccess();
   for(const [id,k] of [["file","file"],["other-file","otherFile"],["graph","chart"],["thresholds","thresholds"],["delta-comparison","deltaComparison"],["language","language"],["settings-open","settings"],["settings-close","closeSettings"]])$(id).setAttribute("aria-label",t(k));
   $("wr-help").setAttribute("aria-label",t("wrHelp"));
   $("wr-tolerance-up").setAttribute("aria-label",t("wrToleranceUp"));

@@ -38,10 +38,18 @@
 <div class="settings-heading"><h2 id="settings-title" data-text="settings">Settings</h2><button class="icon-button capsule" id="settings-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
 <div class="settings-row"><span id="theme-label" data-text="theme">Theme</span><div class="settings-options" id="theme" role="group" aria-labelledby="theme-label"><button type="button" data-theme-choice="system" data-text="system">System</button><button type="button" data-theme-choice="light" data-text="lightTheme">Light</button><button type="button" data-theme-choice="dark" data-text="darkTheme">Dark</button></div></div>
 <div class="settings-row"><label for="language" data-text="language">Language</label><select id="language" class="capsule" aria-label="Language"></select></div>
+<div class="settings-row"><span id="internet-label" data-text="internetAccess">Allow internet access</span><button type="button" id="internet-access" class="toggle capsule" aria-pressed="false" aria-labelledby="internet-label"><span class="switch-track" aria-hidden="true"></span></button></div>
 <div class="settings-row"><label for="wr-tolerance" data-text="wrTolerance">Mark PB as WR if slower by</label><div class="wr-tolerance-control"><input type="text" id="wr-tolerance" role="spinbutton" aria-valuemin="0" aria-valuenow="0.2" value="0.2" inputmode="decimal" lang="en-US"><span>s</span><div class="wr-tolerance-steps"><button type="button" id="wr-tolerance-up" aria-label="Increase tolerance">▴</button><button type="button" id="wr-tolerance-down" aria-label="Decrease tolerance">▾</button></div></div></div><div class="settings-colors"><div class="settings-section-heading"><h3 data-text="graphColors">Graph colors</h3><button type="button" id="reset-colors" class="capsule" data-text="resetColors">Reset colors</button></div>
 <div class="settings-palette"><div class="palette-label"><span id="save-label" data-text="saveColor">Timesave</span><span id="save-color-name" class="palette-name"></span></div><div id="save-colors" class="color-options" role="group" aria-labelledby="save-label"></div></div>
 <div class="settings-palette"><div class="palette-label"><span id="loss-label" data-text="lossColor">Timeloss</span><span id="loss-color-name" class="palette-name"></span></div><div id="loss-colors" class="color-options" role="group" aria-labelledby="loss-label"></div></div>
 </div></div>
 </dialog>
+<dialog id="internet-dialog" aria-labelledby="internet-title" aria-describedby="internet-message">
+<div class="settings-content internet-content">
+<h2 id="internet-title" data-text="internetRequired">Internet access required</h2>
+<p id="internet-message" data-text="internetMessage">SpeedGraph needs to connect to speedrun.com to load world record history. Only the game and category information are used for the request; your splits file and attempt times stay local.</p>
+<p class="internet-hint" data-text="internetHint">You can turn internet access off at any time in Settings.</p>
+<div class="internet-actions"><button type="button" id="internet-decline" class="capsule" data-text="internetDecline" autofocus>Not now</button><button type="button" id="internet-allow" class="capsule" data-text="internetAllow">Enable access</button></div>
+</div></dialog>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 </body></html>

@@ -2,6 +2,14 @@
 // World-record data is kept separate from the LiveSplit comparisons.
 const WorldRecords=(()=>{
   const UNIT=10000000,DAY=86400000,API="https://www.speedrun.com/api/v1";
+  // Explicit opt-in, independent of the UI. No online request is permitted
+  // until preferences authorize access. Revocation also aborts the UI request.
+  let internetAllowed=false;
+  function setInternetAccess(allowed){internetAllowed=allowed===true;}
+  async function fetchWR(url,signal){
+    if(!internetAllowed)throw Error("wrInternetDisabled");
+    return fetch(url,{signal,credentials:"omit"});
+  }
   const validDate=s=>/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(s)?Date.parse(s):NaN;
   function csvRows(text){
     const rows=[];let row=[],field="",quoted=false;
@@ -151,7 +159,7 @@ const WorldRecords=(()=>{
   // Resolve the exact full-game leaderboard from LiveSplit metadata.
   const norm=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[‐‑‒–—−]/g,"-").replace(/\s+/g," ").trim();
   async function api(path,signal){
-    const response=await fetch(API+path,{signal,credentials:"omit"});
+    const response=await fetchWR(API+path,signal);
     if(!response.ok)throw Error("wrApiError");
     return (await response.json()).data;
   }
@@ -201,7 +209,7 @@ const WorldRecords=(()=>{
     for(let i=0;i<120;i++){
       signal.throwIfAborted();
       if(before)params.set("date",before);
-      const response=await fetch(base+"?"+params,{signal,credentials:"omit"});
+      const response=await fetchWR(base+"?"+params,signal);
       if(!response.ok)throw Error("wrApiError");
       const lb=(await response.json()).data;
       if(!lb||!Array.isArray(lb.runs)||lb.category!==source.category)throw Error("wrApiError");
@@ -231,5 +239,5 @@ const WorldRecords=(()=>{
     if(!finished||!records.length)throw Error("wrApiError");
     return {records:progression(records),label:source.label,url:source.url};
   }
-  return {parseCSV,at,attemptSeries,atAttempt,matchPB,historyModel,changePoints,resolveAutomatic,lineWindow,loadOnline};
+  return {setInternetAccess,parseCSV,at,attemptSeries,atAttempt,matchPB,historyModel,changePoints,resolveAutomatic,lineWindow,loadOnline};
 })();
