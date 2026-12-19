@@ -29,7 +29,12 @@ Your LiveSplit files are processed locally. Internet access is optional and only
 
 ## Download
 
-Windows builds will be available in the [Releases](../../releases/latest) section of this repository. Open the latest release and download the installer or standalone executable from **Assets**.
+Windows builds will be available in the [Releases](../../releases/latest) section of this repository. Open the latest release and choose a file from **Assets**:
+
+- `SpeedGraph-Setup.exe` — Windows installer.
+- `SpeedGraph-Portable.zip` — extract the archive and run `SpeedGraph.exe`.
+
+Both distributions include the application and font licenses.
 
 The application is unsigned, so Windows may show an unknown-publisher warning.
 

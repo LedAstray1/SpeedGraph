@@ -47,16 +47,29 @@ jobs:
           $standalone = Join-Path $release "SpeedGraph.exe"
           if (-not (Test-Path $standalone -PathType Leaf)) { throw "SpeedGraph.exe not found" }
           $installers = @(Get-ChildItem (Join-Path $release "bundle/nsis") -Filter "*-setup.exe" -File)
-          if ($installers.Count -eq 0) { throw "NSIS installer not found" }
+          if ($installers.Count -ne 1) { throw "Expected exactly one NSIS installer, found $($installers.Count)" }
+
           New-Item -ItemType Directory -Path artifacts -Force | Out-Null
-          Copy-Item $standalone "artifacts/SpeedGraph.exe"
-          $installers | Copy-Item -Destination artifacts/
-          Copy-Item LICENSE "artifacts/LICENSE"
-          Copy-Item web/assets/fonts/Manrope-LICENSE.txt "artifacts/Manrope-font-license.txt"
+          Copy-Item $installers[0].FullName "artifacts/SpeedGraph-Setup.exe"
+
+          # Keep the portable executable and its licenses together in a single download.
+          $portable = Join-Path $env:RUNNER_TEMP "speedgraph-portable"
+          New-Item -ItemType Directory -Path $portable -Force | Out-Null
+          Copy-Item $standalone (Join-Path $portable "SpeedGraph.exe")
+          Copy-Item LICENSE (Join-Path $portable "LICENSE")
+          Copy-Item web/assets/fonts/Manrope-LICENSE.txt (Join-Path $portable "Manrope-font-license.txt")
+          $portableFiles = @(
+            (Join-Path $portable "SpeedGraph.exe")
+            (Join-Path $portable "LICENSE")
+            (Join-Path $portable "Manrope-font-license.txt")
+          )
+          Compress-Archive -LiteralPath $portableFiles -DestinationPath "artifacts/SpeedGraph-Portable.zip" -Force
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v7
         with:
           name: SpeedGraph-Windows-x64
-          path: artifacts/
+          path: |
+            artifacts/SpeedGraph-Setup.exe
+            artifacts/SpeedGraph-Portable.zip
           if-no-files-found: error

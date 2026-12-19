@@ -1,6 +1,6 @@
 [package]
 name = "speedgraph"
-version = "0.1.51"
+version = "0.1.0"
 description = "Local LiveSplit speedrun analysis"
 edition = "2021"
 license = "GPL-3.0-only"
