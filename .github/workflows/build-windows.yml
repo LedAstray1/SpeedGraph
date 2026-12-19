@@ -51,6 +51,7 @@ jobs:
           New-Item -ItemType Directory -Path artifacts -Force | Out-Null
           Copy-Item $standalone "artifacts/SpeedGraph.exe"
           $installers | Copy-Item -Destination artifacts/
+          Copy-Item LICENSE "artifacts/LICENSE"
           Copy-Item web/assets/fonts/Manrope-LICENSE.txt "artifacts/Manrope-font-license.txt"
 
       - name: Upload Windows build

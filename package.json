@@ -1,6 +1,6 @@
 {
   "name": "speedgraph",
-  "version": "0.1.50",
+  "version": "0.1.51",
   "private": true,
   "description": "Local LiveSplit speedrun analysis",
   "scripts": {
@@ -9,5 +9,6 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1"
-  }
+  },
+  "license": "GPL-3.0-only"
 }

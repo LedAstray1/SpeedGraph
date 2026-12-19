@@ -1,51 +1,59 @@
 # SpeedGraph
 
-Приложение для анализа спидранов из файлов LiveSplit (.lss). Интерфейс — HTML, CSS и JavaScript; настольное приложение — Tauri 2. Данные обрабатываются локально.
+**English** | [Русский](README.ru.md)
 
-## Готовая версия для Windows
+**SpeedGraph** is a desktop application for visualizing and analyzing speedrun data from LiveSplit (`.lss` files).
 
-Сборка **Build Windows** для Windows x64 запускается только вручную: Actions → Build Windows → Run workflow. Коммиты и push не запускают сборку автоматически.
+I originally created SpeedGraph for my own use. I wanted a convenient way to analyze my runs, track my progress, and see where I could save time.
 
-1. После завершения сборки откройте её страницу.
-2. В разделе **Artifacts** скачайте **SpeedGraph-Windows-x64**.
-3. Распакуйте архив. Запустите `SpeedGraph.exe` без установки (нужен WebView2) или установщик `SpeedGraph_…_x64-setup.exe`.
+This is my first experience with vibe coding. It's a personal project that I decided to share, and if anyone else finds it useful, I'll be really happy.
 
-Артефакты доступны пользователям с правом чтения репозитория до окончания срока хранения GitHub. Публичные релизы не создаются. Приложение пока не подписано цифровой подписью; Windows может предупреждать об неизвестном издателе. Сборки расходуют доступные минуты GitHub Actions.
+## Screenshots
 
-## Запуск веб-версии
+<p align="center">
+  <img src="screenshots/current-pb.webp" width="48%" alt="Current PB — split analysis" />
+  <img src="screenshots/history.webp" width="48%" alt="History — PB progression and world record comparison" />
+</p>
 
-Откройте `web/index.html` в браузере. Установка зависимостей, сервер и сборка не нужны.
+## Features
 
-## Локальная разработка настольной версии
+- Interactive run and split analysis.
+- Comparison with previous PBs, best segments, average times, and other runs.
+- Personal best progression and attempt history.
+- World record history comparison using speedrun.com or an imported CSV file.
+- Individual split history, statistics, and consistency analysis.
+- Light and dark themes with customizable colors.
+- English and Russian interface.
 
-На Windows установите [Node.js LTS](https://nodejs.org/), [Rust](https://rustup.rs/), [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (компонент Desktop development with C++) и [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), если он ещё не установлен. См. [проверку требований Tauri](https://v2.tauri.app/start/prerequisites/).
+Your LiveSplit files are processed locally. Internet access is optional and only needed to load world record history from speedrun.com.
 
-В терминале из корня репозитория:
+## Download
 
-```powershell
+Windows builds will be available in the [Releases](../../releases/latest) section of this repository. Open the latest release and download the installer or standalone executable from **Assets**.
+
+The application is unsigned, so Windows may show an unknown-publisher warning.
+
+## Run locally
+
+To use the web version, open `web/index.html` in a browser. No installation or build step is required.
+
+To build or develop the desktop version, install [Node.js](https://nodejs.org/), [Rust](https://rustup.rs/) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```sh
 npm ci
 npm run tauri dev
 ```
 
-Tauri использует файлы из `web/` напрямую.
+To build the desktop release:
 
-Сборка релизной версии:
-
-```powershell
+```sh
 npm run tauri build
 ```
 
-Обычно исполняемый файл находится в `src-tauri/target/release/SpeedGraph.exe`, а установщик — в `src-tauri/target/release/bundle/nsis/`.
+On Windows, the NSIS installer is normally located in `src-tauri/target/release/bundle/nsis/`. The project also includes Debian and AppImage build configuration for Linux, but automated Linux builds are not currently enabled.
 
-## Linux (в перспективе)
+## License
 
-Конфигурация предусматривает форматы Debian и AppImage. Для сборки на Linux потребуется Rust и системные библиотеки WebKitGTK согласно руководству Tauri. Автоматическая сборка Linux пока отключена.
+SpeedGraph is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
 
-## Структура
-
-- `web/` — HTML, CSS и JavaScript веб-версии.
-- `web/assets/fonts/` — локальные шрифты и их лицензии.
-- `src-tauri/` — Rust, иконки и настройки настольной сборки.
-- `.github/workflows/build-windows.yml` — автоматическая сборка Windows.
-
-Интерфейс использует Manrope. Полный текст SIL Open Font License 1.1 находится [рядом со шрифтом](web/assets/fonts/Manrope-LICENSE.txt). Отдельная лицензия SpeedGraph в репозитории пока не указана.
+The Manrope font is distributed separately under the [SIL Open Font License 1.1](web/assets/fonts/Manrope-LICENSE.txt).
