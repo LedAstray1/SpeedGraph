@@ -52,5 +52,16 @@
 <p class="internet-hint" data-text="internetHint">You can turn internet access off at any time in Settings.</p>
 <div class="internet-actions"><button type="button" id="internet-decline" class="capsule" data-text="internetDecline" autofocus>Not now</button><button type="button" id="internet-allow" class="capsule" data-text="internetAllow">Enable access</button></div>
 </div></dialog>
+<dialog id="split-history-dialog" aria-labelledby="split-history-title">
+  <div class="split-history-content">
+    <div class="settings-heading split-history-heading"><div><h2 id="split-history-title"></h2><p data-text="splitHistory">Split history</p></div><button class="icon-button capsule" id="split-history-close" type="button" aria-label="Close" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div id="split-history-legend"><button type="button" data-series="attempt" aria-pressed="true"><i class="split-attempt-key"></i><span data-text="splitAttempts">Attempts</span></button><button type="button" data-series="best" aria-pressed="true"><i class="split-best-key"></i><span data-text="splitBest">Best split</span></button><button type="button" id="split-manual-legend" data-series="manual" aria-pressed="true" hidden><i class="split-manual-key"></i><span data-text="manualInput">Manual input</span></button></div>
+    <div class="split-history-chart-wrap"><div id="split-history-chart"></div><div id="split-history-controls" hidden><button type="button" class="capsule" data-split-zoom="out" aria-label="Zoom out">−</button><button type="button" class="capsule" data-split-zoom="in" aria-label="Zoom in">+</button><button type="button" class="capsule" data-split-zoom="reset" data-text="resetZoom">Reset</button></div></div>
+    <p id="split-history-empty" data-text="splitHistoryEmpty" hidden>No recorded times for this split.</p>
+    <div id="split-manual-unplaced" hidden></div>
+    <p id="split-history-note" data-text="manualInputHint" hidden>Manual or imported times have no confirmed attempt number. Their positions are approximate.</p>
+  </div>
+  <div id="split-history-tooltip" class="tooltip" role="tooltip" hidden></div>
+</dialog>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 </body></html>

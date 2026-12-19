@@ -2,8 +2,8 @@
 const $ = id => document.getElementById(id);
 const course = $("course"), UNIT = 10000000;
 const copy={
-  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Разница по сплитам",filter:"Курс на графике",splits:"Сплиты",route:"Курс / карта",all:"Все карты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
-  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Difference by split",filter:"Chart course",splits:"Splits",route:"Course / map",all:"All maps",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
+  ru:{skip:"К данным",open:"Открыть .lss",drop:"или перетащи файл",file:"Файл LiveSplit",language:"Язык",dark:"Включить тёмную тему",light:"Включить светлую тему",chart:"Разница по сплитам",filter:"Курс на графике",splits:"Сплиты",route:"Курс / карта",all:"Все сплиты",extra:"Остальные",demo:"Демонстрационные данные",count:"сегм.",seconds:"с",thresholds:"Пороги таймсейва",segment:"Сегмент",best:"Лучший",doctype:"Файл содержит неподдерживаемое объявление XML.",xml:"Не удалось прочитать файл .lss.",empty:"В файле нет сегментов.",extension:"Выбери файл сплитов LiveSplit с расширением .lss.",large:"Файл больше 35 МБ.",missing:n=>"Не хватает PB или Best Segment для "+n+" сегм. Пропуски не считаются нулями.",noGame:"В файле нет отметок PB в Game Time."},
+  en:{skip:"Skip to data",open:"Open .lss",drop:"or drop a file",file:"LiveSplit file",language:"Language",dark:"Switch to dark theme",light:"Switch to light theme",chart:"Difference by split",filter:"Chart course",splits:"Splits",route:"Course / map",all:"All splits",extra:"Other",demo:"Sample data",count:"segments",seconds:"s",thresholds:"Timesave thresholds",segment:"Segment",best:"Best",doctype:"This XML declaration is not supported.",xml:"Could not read the .lss file.",empty:"No segments found in the file.",extension:"Choose a LiveSplit splits file with the .lss extension.",large:"This file exceeds 35 MB.",missing:n=>"PB or Best Segment is missing for "+n+" segments. Missing values are not counted as zero.",noGame:"This file has no Personal Best checkpoints in Game Time."}
 };
 Object.assign(copy.en,{deltaGraph:"Delta graph",invertGraph:"Invert graph",deltaComparison:"Comparison",previousPB:"Previous PB",previousPBSegment:"Previous PB Segment",cumulativeSplit:"Split time",previousMissing:"No previous PB is recorded in this file.",deltaUnavailable:"No comparable checkpoints are available.",deltaPartial:"Missing comparison checkpoints are connected by an estimated line; only known times have markers.",previousFinishOnly:"Only the previous PB finish time remains in AttemptHistory. Its checkpoint times are missing; the line between start and finish is estimated.",ahead:"Ahead",behind:"Behind",even:"Even",currentPB:"Current PB",start:"Start"});
 Object.assign(copy.ru,{deltaGraph:"График дельты",invertGraph:"Инвертировать график",deltaComparison:"Сравнение",previousPB:"Предыдущий PB",previousPBSegment:"Сегмент в предыдущем PB",cumulativeSplit:"Время сплита",previousMissing:"В файле нет предыдущего личного рекорда.",deltaUnavailable:"Нет доступных общих отметок сплитов.",deltaPartial:"Пропущенные отметки соединены оценочной линией; точки показаны только для известных времён.",previousFinishOnly:"В AttemptHistory сохранилось только итоговое время предыдущего PB. Времена его сплитов отсутствуют; линия между стартом и финишем оценочная.",ahead:"Опережение",behind:"Отставание",even:"Ровно",currentPB:"Текущий PB",start:"Старт"});
@@ -573,10 +573,10 @@ function thresholds(list){
   }));
 }
 const tooltip=$("tooltip");
-let activeTip=null,groupTipCell=null,activeWarning=null,tipCloseTimer=null,resetDeltaInspection=null;
+let activeTip=null,groupTipCell=null,activeWarning=null,tipCloseTimer=null,resetDeltaInspection=null,resetHistoryInspection=null;
 function cancelTipClose(){clearTimeout(tipCloseTimer);tipCloseTimer=null;}
 function setInteractiveTip(label){tooltip.classList.add("is-interactive");tooltip.setAttribute("role","dialog");tooltip.setAttribute("aria-label",label);}
-function hideTip(){resetDeltaInspection?.();cancelTipClose();tooltip.hidden=true;tooltip.classList.remove("is-interactive");tooltip.setAttribute("role","tooltip");tooltip.removeAttribute("aria-label");groupTipCell=null;activeWarning=null;if(activeTip){activeTip=null;highlight();}}
+function hideTip(){resetDeltaInspection?.();resetHistoryInspection?.();cancelTipClose();tooltip.hidden=true;tooltip.classList.remove("is-interactive");tooltip.setAttribute("role","tooltip");tooltip.removeAttribute("aria-label");groupTipCell=null;activeWarning=null;if(activeTip){activeTip=null;highlight();}}
 function deferTipClose(){
   cancelTipClose();
   if(!tooltip.classList.contains("is-interactive")){hideTip();return;}
@@ -622,7 +622,11 @@ function chartTooltip(name,label,labelClass,index,modeOrder,checkpoint=null){
 function showTip(btn,r,point){
   cancelTipClose();
   if(groupTipCell||activeWarning||tooltip.classList.contains("is-interactive"))hideTip();
-  if(activeTip!==btn||tooltip.hidden){
+  const alreadyOpen=activeTip===btn&&!tooltip.hidden;
+  // Pointer focus follows pointerdown. Keep the cursor anchor if the tooltip
+  // is already open; a fresh keyboard focus still uses the element anchor.
+  if(alreadyOpen&&!point)return;
+  if(!alreadyOpen){
     const label=deltaText(r);
     tooltip.replaceChildren(chartTooltip(r.name,label,"colored "+tone(r),r.i,[compare,against,"pb","best","avg"]));
     const mean=runningMeans[r.i];
@@ -638,13 +642,13 @@ function showTip(btn,r,point){
   const y=point?.clientY??((btn.querySelector(".bar-value")||btn).getBoundingClientRect().top);
   placeTip(x,y);
 }
-function placeTip(x,y){
+function placeTip(x,y,target=tooltip){
   const pad=8,gap=12;
   // Measure independently of the previous anchor, then flip at viewport edges.
-  tooltip.style.left="0px";tooltip.style.top="0px";
-  const w=tooltip.offsetWidth,h=tooltip.offsetHeight,viewport=document.documentElement;
-  tooltip.style.left=Math.max(pad,Math.min(x+gap+w<=viewport.clientWidth-pad?x+gap:x-gap-w,viewport.clientWidth-w-pad))+"px";
-  tooltip.style.top=Math.max(pad,Math.min(y+gap+h<=viewport.clientHeight-pad?y+gap:y-gap-h,viewport.clientHeight-h-pad))+"px";
+  target.style.left="0px";target.style.top="0px";
+  const w=target.offsetWidth,h=target.offsetHeight,viewport=document.documentElement;
+  target.style.left=Math.max(pad,Math.min(x+gap+w<=viewport.clientWidth-pad?x+gap:x-gap-w,viewport.clientWidth-w-pad))+"px";
+  target.style.top=Math.max(pad,Math.min(y+gap+h<=viewport.clientHeight-pad?y+gap:y-gap-h,viewport.clientHeight-h-pad))+"px";
 }
 window.addEventListener("scroll",hideTip,{passive:true});
 window.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip();});
@@ -779,10 +783,10 @@ function draw(){
   const style=getComputedStyle(graph);
   const axisWidth=parseFloat(style.getPropertyValue("--chart-axis"))||56;
   const slot=(graph.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-axisWidth)/Math.max(1,list.length);
-  const hasChapters=run.groups.some(g=>!g.standalone);
+  const hasChapters=run.groups.some(g=>g.last>g.first);
   const fullNames=!!group&&!group.standalone&&list.length<=10&&slot>60;
   const blocks=(group?[group]:hasChapters?run.groups:[{first:0,last:computed.length-1}]).map(g=>({
-    items:computed.slice(g.first,g.last+1),label:g.standalone?"":groupName(g)||""
+    items:computed.slice(g.first,g.last+1),label:g.last===g.first||(!group&&!hasChapters)?"":groupName(g)||""
   }));
   const bands=[{blocks,length:list.length}];
   hideTip();
@@ -804,7 +808,7 @@ function draw(){
       separator.style.left=(100*start/packed.length)+"%";strip.append(separator);
     }
     strip.append(...block.items.map(r=>{
-    const btn=el("button",undefined,"bar-cell "+tone(r));btn.type="button";
+    const btn=el("button",undefined,"bar-cell "+tone(r));btn.type="button";btn.setAttribute("aria-haspopup","dialog");
     btn.style.gridColumn=String(++start);
     btn.setAttribute("aria-label",r.name+" · "+deltaText(r)+" · "+graphLabel(compare)+" "+duration(r.segment)+" · "+graphLabel(against)+" "+duration(r.best));btn.dataset.delta=r.delta??"";btn.dataset.gold=String(isGold(r.goldDiff));
     const plot=el("span",undefined,"plot");
@@ -829,8 +833,9 @@ function draw(){
     if(fullNames)btn.append(el("span",r.name,"map-label"));
     btn.addEventListener("pointerenter",e=>showTip(btn,r,e));
     btn.addEventListener("pointermove",e=>showTip(btn,r,e));
+    btn.addEventListener("pointerdown",e=>{if(e.button===0)showTip(btn,r,e);});
     btn.addEventListener("focus",()=>showTip(btn,r));
-    btn.addEventListener("click",e=>showTip(btn,r,e.detail?e:undefined));
+    btn.addEventListener("click",()=>openSplitHistory(r.i));
     btn.addEventListener("pointerleave",()=>{if(activeTip===btn)deferTipClose();});
     btn.addEventListener("blur",()=>{if(activeTip===btn)deferTipClose();});
     return btn;
@@ -954,14 +959,16 @@ function renderDeltaGraph(){
     add("text",{x:left-8,y:yy+4,"text-anchor":"end"},deltaAxisLabel(v));
   }
   const groups=run.groups,captions=[];
-  const label=(text,center)=>{
-    if(text)captions.push({center:(center-left)/(right-left),node:el("span",text,"course-caption")});
-  };
-  if(groups.some(g=>!g.standalone)){
+  if(groups.some(g=>g.last>g.first)){
     for(const g of groups){
       const a=boundary(g.first),b=boundary(g.last+1);
       if(g.first>0)add("line",{x1:a,x2:a,y1:top,y2:bottom,class:"delta-divider"});
-      if(!g.standalone)label(groupName(g),(a+b)/2);
+      if(g.last>g.first){
+        const groupDelta=diff(points[g.last]?.delta??null,g.first===0?0:points[g.first-1]?.delta??null);
+        const caption=el("span",undefined,"course-caption");
+        caption.append(el("span",groupName(g),"course-name"),el("b",delta(groupDelta),"course-delta delta-group-value "+(groupDelta===null?"delta-even":deltaColor(groupDelta))));
+        captions.push({center:((a+b)/2-left)/(right-left),node:caption});
+      }
     }
   }
   const areas=add("g",{"aria-hidden":"true"}),lines=add("g",{"aria-hidden":"true"});
@@ -1000,11 +1007,13 @@ function renderDeltaGraph(){
   const clear=()=>hideTip();
   for(const p of valid){
     const cls=p.gold?"delta-gold":deltaColor(p.delta),status=t(p.delta<0?"ahead":p.delta>0?"behind":"even");
-    const marker=add("circle",{cx:x(p.i),cy:y(p.delta),r:p.gold?(points.length>60?3.5:4.5):(points.length>60?2.5:3.5),class:"delta-point "+cls,tabindex:0,
+    const marker=add("circle",{cx:x(p.i),cy:y(p.delta),r:p.gold?(points.length>60?3.5:4.5):(points.length>60?2.5:3.5),class:"delta-point "+cls,tabindex:0,role:"button","aria-haspopup":"dialog",
       "aria-label":p.name+" · "+(p.gold?t("gold")+" · ":"")+status+" "+delta(p.delta)+" · "+t("currentPB")+" "+duration(p.current)+" · "+deltaSelect.selectedOptions[0].textContent+" "+duration(p.reference)});
     registerInspection(p.i,marker);
     const show=e=>{
-      if(active!==marker||tooltip.hidden||!tooltip.querySelector(".delta-tooltip")){hideTip();active=marker;
+      const alreadyOpen=active===marker&&!tooltip.hidden&&!!tooltip.querySelector(".delta-tooltip");
+      if(alreadyOpen&&!e)return;
+      if(!alreadyOpen){hideTip();active=marker;
         activeItems=inspectionItems.get(p.i)||[marker];
         for(const item of activeItems)item.classList.add("active");
         svg.classList.add("is-inspecting");
@@ -1015,8 +1024,11 @@ function renderDeltaGraph(){
       const box=marker.getBoundingClientRect();
       placeTip(e?.clientX??box.right,e?.clientY??box.top);
     };
-    marker.onpointerenter=marker.onpointermove=marker.onfocus=show;
-    marker.onclick=show;
+    marker.onpointerenter=marker.onpointermove=show;
+    marker.onpointerdown=e=>{if(e.button===0)show(e);};
+    marker.onfocus=()=>show();
+    marker.onclick=()=>openSplitHistory(p.i);
+    marker.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openSplitHistory(p.i);}};
     marker.onpointerleave=marker.onblur=()=>{if(active===marker)clear();};
   }
   // Prefer labels directly above their checkpoints. On dense runs, try a
@@ -1086,9 +1098,9 @@ $("wr-compare").onclick=()=>{
 };
 document.addEventListener("click",e=>{if(!e.target.closest(".wr-picker, #internet-dialog"))closeWR();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wrPopover.hidden&&!$("internet-dialog").open){closeWR();$("wr-compare").focus();}});
-$("legend-pb").onclick=()=>{historyShowPB=!historyShowPB;hideTip();renderHistory();};
-$("legend-completed").onclick=()=>{historyShowCompleted=!historyShowCompleted;hideTip();renderHistory();};
-$("wr-legend").onclick=()=>{wrEnabled=!wrEnabled;hideTip();renderHistory();};
+$("legend-pb").onclick=()=>{historyShowPB=!historyShowPB;historyView={...historyView,y:0,h:1};hideTip();renderHistory();};
+$("legend-completed").onclick=()=>{historyShowCompleted=!historyShowCompleted;historyView={...historyView,y:0,h:1};hideTip();renderHistory();};
+$("wr-legend").onclick=()=>{wrEnabled=!wrEnabled;historyView={...historyView,y:0,h:1};hideTip();renderHistory();};
 $("wr-upload").onclick=()=>{$("wr-file").value="";$("wr-file").click();};
 $("wr-file").onchange=async()=>{
   const file=$("wr-file").files[0],primary=run;
@@ -1138,41 +1150,63 @@ function updateWRControls(samples){
     source.append(document.createTextNode(t("wrSource")+": "+wrData.label+" · "),a);
   }
 }
-let historyStart=0,historySpan=1,historyDrag=null;
+// Both history charts use a fixed full-data domain and a two-dimensional viewport.
+const fullHistoryView=()=>({x:0,w:1,y:0,h:1});
+const minHistoryZoom=.0001;
+Object.assign(copy.en,{historyZoomHelp:"Scroll to zoom both axes; Shift or the bottom axis for horizontal only, Alt or the time axis for vertical only. Drag to pan."});
+Object.assign(copy.ru,{historyZoomHelp:"Колесо — обе оси; Shift или нижняя ось — горизонталь, Alt или ось времени — вертикаль. Перетаскивание — перемещение."});
+const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
+function constrainHistoryView(v){
+  const w=clamp(v.w,.02),h=clamp(v.h,minHistoryZoom);
+  return {x:w>=.95?0:clamp(v.x,0,1-w),w:w>=.95?1:w,y:h>=.95?0:clamp(v.y,0,1-h),h:h>=.95?1:h};
+}
+function zoomHistoryView(v,factor,ax=.5,ay=.5,axes="both"){
+  const w=axes==="y"?v.w:clamp(v.w*factor,.02),h=axes==="x"?v.h:clamp(v.h*factor,minHistoryZoom);
+  return constrainHistoryView({x:v.x+(v.w-w)*ax,w,y:v.y+(v.h-h)*ay,h});
+}
+function historyZoomControls(container,view,attribute,canX=true,canY=true){
+  container.hidden=!canX&&!canY;
+  container.title=t("historyZoomHelp");
+  for(const btn of container.querySelectorAll("button")){
+    const type=btn.dataset[attribute];
+    btn.disabled=type==="in"?(!canX||view.w<=.02)&&(!canY||view.h<=minHistoryZoom):view.w===1&&view.h===1;
+    if(type!=="reset")btn.setAttribute("aria-label",t(type==="in"?"zoomIn":"zoomOut"));
+  }
+}
+function attachHistoryNavigation(chart,controls,attribute,getView,setView,pointSelector,clear){
+  let drag=null;
+  const plot=()=>chart.querySelector("svg .history-plot-bounds")?.getBoundingClientRect();
+  const zoom=(factor,ax=.5,ay=.5,axes="both")=>setView(zoomHistoryView(getView(),factor,ax,ay,axes));
+  controls.onclick=e=>{
+    const action=e.target.dataset[attribute];
+    if(action==="reset")setView(fullHistoryView());
+    if(action==="in"||action==="out")zoom(action==="in"?.87:1/.87);
+  };
+  chart.addEventListener("wheel",e=>{
+    const box=plot();
+    if(!box||controls.hidden||e.ctrlKey||e.metaKey||!e.deltaY)return;
+    e.preventDefault();
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?100:1);
+    const ax=clamp((e.clientX-box.left)/box.width),ay=clamp((e.clientY-box.top)/box.height);
+    const axes=e.shiftKey||e.clientY>box.bottom?"x":e.altKey||e.clientX<box.left?"y":"both";
+    zoom(Math.exp(clamp(delta,-120,120)*.0013),ax,ay,axes);
+  },{passive:false});
+  chart.onpointerdown=e=>{
+    const v=getView(),box=plot();
+    if(e.button!==0||!box||(v.w===1&&v.h===1)||e.target.closest(pointSelector))return;
+    e.preventDefault();clear();drag={id:e.pointerId,x:e.clientX,y:e.clientY,v,w:box.width,h:box.height};
+    chart.setPointerCapture(e.pointerId);chart.classList.add("dragging");
+  };
+  chart.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    const {v,x,y,w,h}=drag;
+    setView(constrainHistoryView({...v,x:v.x-(e.clientX-x)*v.w/Math.max(1,w),y:v.y-(e.clientY-y)*v.h/Math.max(1,h)}));
+  };
+  chart.onlostpointercapture=()=>{drag=null;chart.classList.remove("dragging");};
+}
+let historyView=fullHistoryView();
 const historyChart=$("history-chart");
-function setHistoryView(start,span){
-  historySpan=Math.max(.02,Math.min(1,span));
-  historyStart=Math.max(0,Math.min(1-historySpan,start));
-  hideTip();renderHistory();
-}
-function zoomHistory(factor,anchor=.5){
-  let span=Math.max(.02,Math.min(1,historySpan*factor));
-  // Avoid a nearly-full final zoom step with only a fraction of the first
-  // attempt clipped. Once zooming out reaches 95%, reset to the full range.
-  if(factor>1&&span>=.95)span=1;
-  setHistoryView(historyStart+(historySpan-span)*anchor,span);
-}
-$("history-controls").onclick=e=>{
-  const action=e.target.dataset.zoom;
-  if(action==="reset")setHistoryView(0,1);
-  if(action==="in"||action==="out")zoomHistory(action==="in"?.87:1/.87);
-};
-historyChart.addEventListener("wheel",e=>{
-  if(!run||$("history-controls").hidden||e.ctrlKey||e.metaKey||!e.deltaY)return;
-  e.preventDefault();
-  const box=historyChart.getBoundingClientRect();
-  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?100:1);
-  zoomHistory(Math.exp(Math.max(-120,Math.min(120,delta))*.0013),Math.min(1,Math.max(0,(e.clientX-box.left-77)/(box.width-105))));
-},{passive:false});
-historyChart.onpointerdown=e=>{
-  if(e.button!==0||historySpan===1)return;
-  historyDrag={id:e.pointerId,x:e.clientX,start:historyStart};
-  historyChart.setPointerCapture(e.pointerId);historyChart.classList.add("dragging");
-};
-historyChart.onpointermove=e=>{
-  if(historyDrag?.id===e.pointerId)setHistoryView(historyDrag.start-(e.clientX-historyDrag.x)*historySpan/Math.max(1,historyChart.clientWidth-105),historySpan);
-};
-historyChart.onlostpointercapture=()=>{historyDrag=null;historyChart.classList.remove("dragging");};
+attachHistoryNavigation(historyChart,$("history-controls"),"zoom",()=>historyView,v=>{historyView=v;hideTip();renderHistory();},".history-point,.history-wr-point",hideTip);
 function historySaved(r){
   return r.saved===null?null:"−"+(r.saved>=60*UNIT?duration(r.saved):(r.saved/UNIT).toFixed(3));
 }
@@ -1206,18 +1240,25 @@ function historyDetails(r,date,comparison=null){
   return details;
 }
 // Use clock-aligned, readable ticks rather than subdividing the raw time range.
+function historyTickStep(span){
+  const target=Math.max(.001,span/6);
+  const steps=[.001,.002,.005,.01,.02,.05,.1,.2,.5,1,2,5,10,15,30,60,120,180,300,600,900,1800,3600];
+  return Math.round((steps.find(step=>step>=target)??3600*Math.ceil(target/3600))*UNIT);
+}
 function historyScale(min,max){
-  const span=(max-min)/UNIT;
-  const target=Math.max(span/6,span>=180?60:1);
-  const steps=[1,2,5,10,15,30,60,120,180,300,600,900,1800,3600];
-  const seconds=steps.find(step=>step>=target)??3600*Math.ceil(target/3600);
-  const step=seconds*UNIT;
-  let first=Math.floor(min/step),last=Math.ceil(max/step);
-  if(first===last){
-    if(min>0||min<0)first--;
-    last++;
-  }
-  return {min:first*step,max:last*step,ticks:Array.from({length:last-first+1},(_,i)=>(first+i)*step)};
+  const step=Math.max(UNIT,historyTickStep(Math.max(0,max-min)/UNIT));
+  let lo=Math.floor(min/step)*step,hi=Math.ceil(max/step)*step;
+  if(lo===hi){lo=Math.max(0,lo-step);hi+=step;}
+  return {min:lo,max:hi};
+}
+function historyViewportScale(min,max,view){
+  const full=historyScale(min,max),range=full.max-full.min;
+  const span=Math.min(range,Math.max(UNIT*.006,range*view.h));
+  const lo=Math.min(full.max-span,full.min+range*view.y),hi=lo+span,step=historyTickStep((hi-lo)/UNIT);
+  const first=Math.ceil(lo/step-1e-9),last=Math.floor(hi/step+1e-9);
+  const precision=step>=UNIT?0:Math.min(3,Math.ceil(-Math.log10(step/UNIT)));
+  return {min:lo,max:hi,ticks:Array.from({length:Math.max(0,last-first+1)},(_,i)=>(first+i)*step),
+    format:tick=>{const parts=duration(tick).split(".");return parts[0]+(precision?"."+(parts[1]??"000").padEnd(3,"0").slice(0,precision):"");}};
 }
 let historyListRun=null,historyListLang=null,historyListWR=null,historyListTolerance=null,historyListWREnabled=null;
 function renderHistory(){
@@ -1228,12 +1269,8 @@ function renderHistory(){
   $("history-unconfirmed").textContent=run.unconfirmedCompleted?t("unconfirmedHistory")(run.unconfirmedCompleted):"";
   $("history-summary").hidden=!records.length;
   $("history-legend").hidden=!completed.length;
-  $("history-controls").hidden=completed.length<2||completed[0].id===completed.at(-1).id;
-  for(const btn of $("history-controls").querySelectorAll("button")){
-    const type=btn.dataset.zoom;
-    btn.disabled=type==="in"?historySpan<=.02:historySpan>=1;
-    if(type!=="reset")btn.setAttribute("aria-label",t(type==="in"?"zoomIn":"zoomOut"));
-  }
+  historyZoomControls($("history-controls"),historyView,"zoom",completed.length>1,!!completed.length);
+  resetHistoryInspection?.();resetHistoryInspection=null;
   chart.replaceChildren();
   const samples=wrEnabled&&wrData&&completed.length?WorldRecords.attemptSeries(wrData.records,run.attemptDates,completed[0].id,completed.at(-1).id,model.aligned):[];
   updateWRControls(samples);
@@ -1266,7 +1303,7 @@ function renderHistory(){
   }
   const w=Math.max(280,chart.clientWidth), h=516, left=77, right=w-28, top=20, bottom=h-41;
   const first=completed[0],last=completed.at(-1);
-  const idRange=last.id-first.id, startId=first.id+historyStart*idRange, endId=startId+historySpan*idRange;
+  const idRange=last.id-first.id, startId=first.id+historyView.x*idRange, endId=startId+historyView.w*idRange;
   const timeAt=id=>{
     const i=records.findIndex(r=>r.id>=id);
     if(i<=0)return i===0?records[0].time:records.at(-1).time;
@@ -1275,18 +1312,20 @@ function renderHistory(){
   };
   const visible=[{id:startId,time:timeAt(startId)},...records.filter(r=>r.id>startId&&r.id<endId),{id:endId,time:timeAt(endId)}];
   const visibleRuns=completed.filter(r=>r.id>=startId-1e-8&&r.id<=endId+1e-8);
-  let maxTime=visible[0].time,minTime=visible.at(-1).time;
-  for(const r of visibleRuns){maxTime=Math.max(maxTime,r.time);minTime=Math.min(minTime,r.time);}
+  let maxTime=-Infinity,minTime=Infinity;
+  const allTimes=completed.filter(r=>r.isPB?historyShowPB:historyShowCompleted);
+  for(const r of allTimes){maxTime=Math.max(maxTime,r.time);minTime=Math.min(minTime,r.time);}
   // Connect WR changes with straight segments in the attempt-number domain.
   const wrChanges=wrEnabled?WorldRecords.changePoints(samples,model.aligned,model.matched):[];
   const wrPoints=[...wrChanges];
   if(wrPoints.length&&wrPoints.at(-1).id<(samples.at(-1)?.id??last.id))wrPoints.push({...wrPoints.at(-1),id:samples.at(-1)?.id??last.id});
   const wrVisible=WorldRecords.lineWindow(wrPoints,startId,endId);
-  for(const r of wrVisible){minTime=Math.min(minTime,r.time);maxTime=Math.max(maxTime,r.time);}
-  const scale=historyScale(minTime,maxTime);
+  for(const r of wrPoints){minTime=Math.min(minTime,r.time);maxTime=Math.max(maxTime,r.time);}
+  if(!Number.isFinite(minTime)){minTime=records.at(-1).time;maxTime=records[0].time;}
+  const scale=historyViewportScale(minTime,maxTime,historyView);
   minTime=scale.min;maxTime=scale.max;
   const range=maxTime-minTime;
-  const x=r=>last.id===first.id?(left+right)/2:left+(right-left)*((r.id-first.id)/(last.id-first.id)-historyStart)/historySpan;
+  const x=r=>last.id===first.id?(left+right)/2:left+(right-left)*((r.id-first.id)/(last.id-first.id)-historyView.x)/historyView.w;
   const y=r=>range?top+(bottom-top)*(r.time-minTime)/range:(top+bottom)/2;
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
   const add=(tag,attrs,content,parent=svg)=>{
@@ -1300,15 +1339,39 @@ function renderHistory(){
   for(const tick of scale.ticks){
     const yy=y({time:tick});
     add("line",{x1:left,x2:right,y1:yy,y2:yy,class:"history-grid"});
-    add("text",{x:left-8,y:yy+4,"text-anchor":"end"},duration(tick).split(".")[0]);
+    add("text",{x:left-8,y:yy+4,"text-anchor":"end"},scale.format(tick));
   }
+  add("rect",{x:left,y:top,width:right-left,height:bottom-top,fill:"transparent",class:"history-plot-bounds"});
   const defs=add("defs",{});
   const clip=add("clipPath",{id:"history-clip"},null,defs);
   const gradient=add("linearGradient",{id:"history-fill",x1:"0",x2:"0",y1:"0",y2:"1"},null,defs);
   add("stop",{offset:"0","stop-color":"var(--save-color)","stop-opacity":.17},null,gradient);
   add("stop",{offset:"1","stop-color":"var(--save-color)","stop-opacity":.025},null,gradient);
-  add("rect",{x:left-8,y:0,width:right-left+16,height:bottom+9},null,clip);
+  add("rect",{x:left-8,y:top-5,width:right-left+16,height:bottom-top+10},null,clip);
   const plot=add("g",{"clip-path":"url(#history-clip)"});
+  let inspectedPoint=null;
+  resetHistoryInspection=()=>{
+    inspectedPoint?.classList.remove("active");inspectedPoint=null;plot.classList.remove("inspecting");
+  };
+  function bindHistoryPoint(point,makeDetails){
+    const show=e=>{
+      if(chart.classList.contains("dragging"))return;
+      const alreadyOpen=inspectedPoint===point&&!tooltip.hidden;
+      if(alreadyOpen&&!e)return;
+      if(!alreadyOpen){
+        hideTip();inspectedPoint=point;
+        tooltip.replaceChildren(makeDetails());tooltip.hidden=false;
+        plot.classList.add("inspecting");point.classList.add("active");
+      }
+      const box=point.getBoundingClientRect();
+      placeTip(e?.clientX??box.right,e?.clientY??box.top);
+    };
+    const clear=()=>{if(inspectedPoint===point)hideTip();};
+    point.onpointerenter=point.onpointermove=show;
+    point.onpointerdown=e=>{if(e.button===0){e.preventDefault();show(e);}};
+    point.onfocus=()=>show();
+    point.onpointerleave=point.onblur=clear;
+  }
   const path=visible.map((r,i)=>`${i?"L":"M"}${x(r)} ${y(r)}`).join(" ");
   if(historyShowPB&&idRange)add("path",{d:`${path} L${right} ${bottom} L${left} ${bottom} Z`,fill:"url(#history-fill)",class:"history-fill"},null,plot);
   if(historyShowPB)add("path",{d:path,class:"history-line"},null,plot);
@@ -1317,31 +1380,25 @@ function renderHistory(){
     add("path",{d:wrPath,class:"history-wr-line"},null,plot);
     for(const r of wrChanges){
       const match=model.matched.get(r.id);
-      if(r.id<startId||r.id>endId||(historyShowPB&&match&&(match.localRecord??match.record)===r.record))continue;
+      if(r.id<startId||r.id>endId||r.time<minTime||r.time>maxTime||(historyShowPB&&match&&(match.localRecord??match.record)===r.record))continue;
       const point=add("circle",{cx:x(r),cy:y(r),r:4,class:"history-wr-point",tabindex:0,
         "aria-label":t("wrWorld")+" · "+duration(r.time)+" · "+format(r.record)},null,plot);
-      const show=e=>{
-        if(historyDrag)return;
-        const box=point.getBoundingClientRect(),details=el("div",undefined,"history-tip");
+      bindHistoryPoint(point,()=>{
+        const details=el("div",undefined,"history-tip");
         details.append(el("span",t("wrWorld"),"wr-compare-value"),el("strong",duration(r.time),"history-time"));
         if(r.record.players)details.append(el("span",t("wrAuthor")+" "+r.record.players,"history-author"));
         if(r.record.unsubmitted)details.append(el("small",t("wrUnsubmitted"),"history-meta"));
         details.append(el("small",format(r.record),"history-meta"));
-        plot.classList.add("inspecting");point.classList.add("active");
-        tooltip.replaceChildren(details);tooltip.hidden=false;placeTip(e.clientX??box.right,e.clientY??box.top);
-      };
-      point.onpointerenter=point.onpointermove=point.onfocus=show;
-      point.onpointerleave=point.onblur=()=>{plot.classList.remove("inspecting");point.classList.remove("active");hideTip();};
+        return details;
+      });
     }
   }
   // Draw ordinary completions first so that PBs remain prominent.
   for(const r of [...visibleRuns.filter(r=>!r.isPB),...visibleRuns.filter(r=>r.isPB)]){
-    if((r.isPB?!historyShowPB:!historyShowCompleted)||x(r)<left-.01||x(r)>right+.01)continue;
+    if((r.isPB?!historyShowPB:!historyShowCompleted)||x(r)<left-.01||x(r)>right+.01||r.time<minTime||r.time>maxTime)continue;
     const match=model.matched.get(r.id);
     const point=add("circle",{cx:x(r),cy:y(r),r:r.isPB?5:4,class:r.isPB?(match?"history-point history-point-wr":"history-point"):"history-point history-point-completed",tabindex:0,"aria-label":`${format(r)} · #${r.id} · ${duration(r.time)}${match?" · PB · WR":r.isPB?" · PB":""}`},null,plot);
-    const show=e=>{
-      if(historyDrag)return;
-      const box=point.getBoundingClientRect();
+    bindHistoryPoint(point,()=>{
       const details=el("div",undefined,"history-tip");
       const wr=wrEnabled?model.comparisons.get(r.id):null;
       let compare=null;
@@ -1356,19 +1413,205 @@ function renderHistory(){
       const rows=historyDetails(r,format(r),compare);
       if(match?.unsubmitted)rows.splice(rows.length-1,0,el("small",t("wrUnsubmitted"),"history-meta"));
       details.append(...rows);
-      tooltip.replaceChildren(details);tooltip.hidden=false;plot.classList.add("inspecting");point.classList.add("active");
-      placeTip(e.clientX??box.right,e.clientY??box.top);
-    };
-    const clear=()=>{plot.classList.remove("inspecting");point.classList.remove("active");hideTip();};
-    point.onpointerenter=point.onfocus=show;
-    point.onpointermove=e=>{if(!historyDrag&&!tooltip.hidden)placeTip(e.clientX,e.clientY);};
-    point.onpointerleave=point.onblur=clear;
+      return details;
+    });
   }
-  const low=Math.ceil(first.id+historyStart*(last.id-first.id)-1e-8),high=Math.floor(first.id+(historyStart+historySpan)*(last.id-first.id)+1e-8);
+  const low=Math.ceil(first.id+historyView.x*(last.id-first.id)-1e-8),high=Math.floor(first.id+(historyView.x+historyView.w)*(last.id-first.id)+1e-8);
   const labels=[...new Set([low,Math.round((low+high)/2),high])].filter(id=>id>=low&&id<=high);
   for(const id of labels)add("text",{x:x({id}),y:bottom+25,"text-anchor":"middle"},"#"+id);
   chart.append(svg);
 }
+// Recorded segment times, not cumulative checkpoints. Explicit skipped
+// predecessors identify combined intervals and cannot be assigned to this split.
+function splitHistoryData(run,index){
+  const row=run.rows[index],prior=run.rows[index-1]?.history;
+  const entries=[...(row.history||[])].filter(([id,time])=>Number.isSafeInteger(id)&&Number.isSafeInteger(time)&&time>=0&&prior?.get(id)!==null);
+  const points=[],manual=[];
+  for(const [position,[id,time]] of entries.entries()){
+    if(id>0)points.push({id,time,date:run.attemptDates.get(id),manual:false});
+    else manual.push({time,position,manual:true});
+  }
+  // An edited/imported best can exist only in BestSegmentTime. Preserve it
+  // without inventing a real attempt ID or an exact date.
+  const best=row.best.GameTime;
+  if(Number.isSafeInteger(best)&&best>=0&&!entries.some(([,time])=>Math.abs(time-best)<5000)){
+    manual.push({time:best,position:entries.length,manual:true,savedBest:true});
+  }
+  const real=points.slice().sort((a,b)=>a.id-b.id);
+  const gaps=new Map(),unplaced=[];
+  for(const m of manual){
+    // Interleaved XML entries provide local order. Sorted synthetic IDs do
+    // not encode an attempt number; use the first comparable/faster time as
+    // a chronological estimate instead of always putting them at the start.
+    const next=entries.slice(m.position+1).find(([id])=>id>0)?.[0];
+    const prev=entries.slice(0,m.position).findLast(([id])=>id>0)?.[0];
+    let right,left;
+    if(prev!==undefined&&next!==undefined&&prev<next){
+      left=prev;right=next;
+    }else{
+      const comparable=real.findIndex(p=>p.time<=m.time+4999);
+      if(comparable>0){
+        right=real[comparable].id;left=real[comparable-1].id;
+      }else{
+        // There is no observed pair that brackets this time. Do not fabricate
+        // an attempt number, date, or an improvement at the end of the graph.
+        unplaced.push(m);continue;
+      }
+    }
+    const key=left+":"+right;
+    if(!gaps.has(key))gaps.set(key,{left,right,items:[]});
+    gaps.get(key).items.push(m);
+  }
+  for(const {left,right,items} of gaps.values())items.forEach((m,i)=>{
+    points.push({...m,id:left+(right-left)*(i+1)/(items.length+1)});
+  });
+  points.sort((a,b)=>a.id-b.id);
+  let fastest=Infinity;
+  const records=points.filter(p=>{
+    if(p.time>=fastest)return false;
+    p.saved=Number.isFinite(fastest)?fastest-p.time:null;p.record=true;fastest=p.time;return true;
+  });
+  return {points,records,manual:manual.length>0,unplaced};
+}
+Object.assign(copy.en,{splitHistory:"Split history",closeSplitHistory:"Close split history",splitAttempts:"Attempts",splitBest:"Best split",manualInput:"Manual input",splitHistoryEmpty:"No recorded times for this split.",manualInputHint:"Manual times have no recorded date. Positions on the chart are estimates from neighboring recorded times.",manualDateUnknown:"Manual input · Attempt # ?",savedBestDateUnknown:"Saved best · Attempt # ?",savedBestLabel:"Saved best"});
+Object.assign(copy.ru,{splitHistory:"История сплита",closeSplitHistory:"Закрыть историю сплита",splitAttempts:"Попытки",splitBest:"Лучший сплит",manualInput:"Ручной ввод",splitHistoryEmpty:"Нет записанных времён для этого сплита.",manualInputHint:"У ручных записей нет даты. Положение на графике оценено по соседним записанным временам.",manualDateUnknown:"Ручной ввод · Попытка # ?",savedBestDateUnknown:"Сохранённое лучшее время · Попытка # ?",savedBestLabel:"Сохранённое лучшее время"});
+const splitHistoryDialog=$("split-history-dialog"),splitHistoryChart=$("split-history-chart"),splitHistoryTip=$("split-history-tooltip");
+let splitHistory=null,splitView=fullHistoryView(),activeSplitPoint=null;
+let splitSeries={attempt:true,best:true,manual:true};
+function clearSplitHistoryTip(){
+  activeSplitPoint?.classList.remove("active");
+  activeSplitPoint=null;splitHistoryTip.hidden=true;
+  splitHistoryChart.querySelector("svg")?.classList.remove("inspecting");
+}
+function openSplitHistory(index){
+  if(!run?.rows[index])return;
+  hideTip();splitHistory=splitHistoryData(run,index);splitView=fullHistoryView();splitSeries={attempt:true,best:true,manual:true};
+  $("split-history-title").textContent=run.rows[index].name;
+  $("split-history-close").setAttribute("aria-label",t("closeSplitHistory"));
+  $("split-history-empty").hidden=!!splitHistory.points.length;
+  $("split-history-legend").hidden=!splitHistory.points.length&&!splitHistory.manual;
+  $("split-manual-legend").hidden=!splitHistory.manual;
+  $("split-history-note").hidden=!splitHistory.manual;
+  if(!splitHistoryDialog.open)splitHistoryDialog.showModal();
+  renderSplitHistory();
+}
+$("split-history-legend").onclick=e=>{
+  const button=e.target.closest("button[data-series]");
+  if(!button)return;
+  const key=button.dataset.series;splitSeries[key]=!splitSeries[key];
+  splitView={...splitView,y:0,h:1};
+  renderSplitHistory();
+};
+function renderSplitHistory(){
+  clearSplitHistoryTip();splitHistoryChart.replaceChildren();
+  if(!splitHistoryDialog.open||!splitHistory){$("split-history-controls").hidden=true;return;}
+  for(const button of $("split-history-legend").querySelectorAll("button[data-series]"))button.setAttribute("aria-pressed",String(splitSeries[button.dataset.series]));
+  const {points,records,unplaced}=splitHistory;
+  const unknown=$("split-manual-unplaced");
+  unknown.replaceChildren();
+  unknown.hidden=!splitSeries.manual||!unplaced.length;
+  if(!unknown.hidden){
+    for(const savedBest of [false,true]){
+      const entries=unplaced.filter(p=>!!p.savedBest===savedBest);if(!entries.length)continue;
+      const row=el("div",undefined,"split-manual-row");
+      row.append(el("span",t(savedBest?"savedBestDateUnknown":"manualDateUnknown"),"split-manual-caption"));
+      const values=el("div",undefined,"split-manual-values");
+      for(const p of entries)values.append(el("span",duration(p.time),"split-manual-value"));
+      row.append(values);unknown.append(row);
+    }
+  }
+  $("split-history-note").hidden=!splitSeries.manual||!points.some(p=>p.manual);
+  $("split-history-empty").hidden=!!(points.length||(splitSeries.manual&&unplaced.length));
+  if(!points.length){$("split-history-controls").hidden=true;return;}
+  const first=points[0].id,last=points.at(-1).id;
+  const range=last-first,start=first+range*splitView.x,end=start+range*splitView.w;
+  let activeRecords=records,activePoints=points;
+  if(!splitSeries.manual){
+    let fastest=Infinity;
+    activePoints=points.filter(p=>!p.manual).map(p=>{const record=p.time<fastest,saved=record&&Number.isFinite(fastest)?fastest-p.time:null;if(record)fastest=p.time;return {...p,record,saved};});
+    activeRecords=activePoints.filter(p=>p.record);
+  }
+  const shown=activePoints.filter(p=>p.manual|| (p.record?splitSeries.best:splitSeries.attempt));
+  const visible=shown.filter(p=>p.id>=start-1e-8&&p.id<=end+1e-8);
+  const progression=splitSeries.best?[...activeRecords]:[];
+  if(progression.length&&progression.at(-1).id<last)progression.push({...progression.at(-1),id:last});
+  const trend=WorldRecords.lineWindow(progression,start,end);
+  const domain=[...shown,...progression];
+  let min=Infinity,max=-Infinity;
+  for(const p of domain.length?domain:points){min=Math.min(min,p.time);max=Math.max(max,p.time);}
+  if(!Number.isFinite(min)){min=0;max=UNIT;}
+  const scale=historyViewportScale(min,max,splitView),w=Math.max(260,splitHistoryChart.clientWidth),h=w<520?310:390,left=w<520?62:72,right=w-18,top=16,bottom=h-32;
+  const x=p=>range?left+(right-left)*(p.id-start)/(end-start):(left+right)/2;
+  const y=p=>top+(bottom-top)*(p.time-scale.min)/(scale.max-scale.min);
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  const add=(tag,attrs={},label="",parent=svg)=>{
+    const n=document.createElementNS(svg.namespaceURI,tag);
+    for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+    if(label)n.textContent=label;parent.append(n);return n;
+  };
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.setAttribute("aria-label",t("splitHistory")+" · "+$("split-history-title").textContent);
+  for(const tick of points.length?scale.ticks:[]){
+    const yy=y({time:tick});
+    add("line",{x1:left,x2:right,y1:yy,y2:yy,class:"history-grid"});
+    add("text",{x:left-8,y:yy+4,"text-anchor":"end"},scale.format(tick));
+  }
+  add("rect",{x:left,y:top,width:right-left,height:bottom-top,fill:"transparent",class:"history-plot-bounds"});
+  const defs=add("defs"),grad=add("linearGradient",{id:"split-history-fill",x1:0,x2:0,y1:0,y2:1},"",defs);
+  add("stop",{offset:"0","stop-color":"var(--split-best-color)","stop-opacity":.17},"",grad);
+  add("stop",{offset:"1","stop-color":"var(--split-best-color)","stop-opacity":.025},"",grad);
+  const clip=add("clipPath",{id:"split-history-clip"},"",defs);
+  add("rect",{x:left-5,y:top-5,width:right-left+10,height:bottom-top+10},"",clip);
+  const plot=add("g",{"clip-path":"url(#split-history-clip)"});
+  if(trend.length>1){
+    const path=trend.map((p,i)=>`${i?"L":"M"}${x(p)} ${y(p)}`).join(" ");
+    add("path",{d:`${path} L${x(trend.at(-1))} ${bottom} L${x(trend[0])} ${bottom} Z`,fill:"url(#split-history-fill)",class:"history-fill"},"",plot);
+    add("path",{d:path,class:"history-line split-best-line"},"",plot);
+  }
+  const dateFormat=new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeZone:"UTC"});
+  for(const p of [...visible.filter(p=>!p.record),...visible.filter(p=>p.record)]){
+    if(p.time<scale.min||p.time>scale.max)continue;
+    const label=p.manual?t(p.savedBest?"savedBestLabel":"manualInput")+" · "+t("attempt")+" # ?":t("attempt")+" #"+p.id;
+    const px=x(p),py=y(p);
+    const marker=p.manual?add("path",{d:`M${px} ${py-4} L${px+4} ${py} L${px} ${py+4} L${px-4} ${py} Z`,class:"split-history-manual"+(p.record&&splitSeries.best?" split-history-record":"")},"",plot):
+      add("circle",{cx:px,cy:py,r:p.record?5:visible.length>500?2.5:3.6,class:p.record?"split-history-attempt split-history-record":"split-history-attempt"},"",plot);
+    marker.setAttribute("tabindex","0");marker.setAttribute("aria-label",duration(p.time)+" · "+label);
+    const show=e=>{
+      if(splitHistoryChart.classList.contains("dragging"))return;
+      const alreadyOpen=activeSplitPoint===marker&&!splitHistoryTip.hidden;
+      if(alreadyOpen&&!e)return;
+      if(!alreadyOpen){
+        clearSplitHistoryTip();activeSplitPoint=marker;
+        const details=el("div",undefined,"history-tip");
+        details.append(el("strong",duration(p.time),"history-time"));
+        if(p.saved!=null){const improvement=el("div",undefined,"history-saving");improvement.append(el("span",t("improvement")),el("b",historySaved(p)));details.append(improvement);}
+        details.append(el("small",label+(Number.isFinite(p.date)?" · "+dateFormat.format(p.date):""),"history-meta"));
+        splitHistoryTip.replaceChildren(details);splitHistoryTip.hidden=false;
+        marker.classList.add("active");svg.classList.add("inspecting");
+      }
+      const rect=marker.getBoundingClientRect();
+      placeTip(e?.clientX??rect.right,e?.clientY??rect.top,splitHistoryTip);
+    };
+    marker.onpointerenter=marker.onpointermove=show;
+    marker.onpointerdown=e=>{if(e.button===0){e.preventDefault();show(e);}};
+    marker.onfocus=()=>show();
+    marker.onpointerleave=marker.onblur=()=>{if(activeSplitPoint===marker)clearSplitHistoryTip();};
+  }
+  const low=Math.ceil(start-1e-8),high=Math.floor(end+1e-8);
+  for(const id of [...new Set([low,Math.round((low+high)/2),high])].filter(id=>id>=low&&id<=high&&id>0))
+    add("text",{x:x({id}),y:h-10,"text-anchor":"middle"},"#"+id);
+  splitHistoryChart.append(svg);
+  historyZoomControls($("split-history-controls"),splitView,"splitZoom",!!range,!!points.length);
+}
+$("split-history-close").onclick=()=>splitHistoryDialog.close();
+splitHistoryDialog.addEventListener("click",e=>{if(e.target===splitHistoryDialog)splitHistoryDialog.close();});
+splitHistoryDialog.addEventListener("close",()=>{clearSplitHistoryTip();splitHistory=null;hideTip();});
+splitHistoryDialog.addEventListener("scroll",clearSplitHistoryTip,{passive:true});
+attachHistoryNavigation(splitHistoryChart,$("split-history-controls"),"splitZoom",()=>splitView,v=>{splitView=v;renderSplitHistory();},".split-history-attempt,.split-history-manual",clearSplitHistoryTip);
+let splitHistoryWidth=0;
+new ResizeObserver(([entry])=>{
+  const width=entry.contentRect.width;
+  if(splitHistoryDialog.open&&width&&width!==splitHistoryWidth){splitHistoryWidth=width;renderSplitHistory();}
+}).observe(splitHistoryChart);
 const tabs=$("view-tabs");
 function switchView(view){
   tabs.dataset.view=view;
@@ -1413,8 +1656,8 @@ function render(){
   renderDeltaGraph();
 }
 function choices(selected=""){
-  course.replaceChildren(new Option(t("all"),""),...run.groups.map((g,i)=>new Option(groupName(g),String(i))));
-  course.value=selected;
+  course.replaceChildren(new Option(t("all"),""),...run.groups.flatMap((g,i)=>g.last>g.first?[new Option(groupName(g),String(i))]:[]));
+  course.value=[...course.options].some(o=>o.value===selected)?selected:"";
   course.hidden=!run.groups.length;
   comparisonChoices();
 }
@@ -1454,7 +1697,7 @@ async function load(file){
     if(id!==request)return;
     otherRequest++;resetWR();run=parsed;filename=file.name;compare="pb";against="best";deltaComparison="previous";otherFileTarget="against";expanded.clear();pin=hovering=focused=null;clearError();
     document.body.classList.remove("is-empty");
-    tabs.hidden=false;historySpan=1;historyStart=0;
+    tabs.hidden=false;historyView=fullHistoryView();
     $("skip-data").hidden=false;
     choices();switchView(tabs.dataset.view);
   }catch(e){if(id===request)showError(e);}
