@@ -1247,6 +1247,9 @@ function renderHistory(){
     // Reverse only the displayed history, never the chronological model used by the graph.
     $("history-rows").replaceChildren(...records.slice().reverse().map((r,i)=>{
       const item=el("tr",undefined,i===0?"record-latest":undefined);
+      // Gradually return to the original compact row size after the newest PBs.
+      const emphasis=Math.max(0,1-i/Math.min(5,Math.max(1,records.length-1)));
+      item.style.setProperty("--record-emphasis",String(emphasis));
       if(i===0)item.setAttribute("aria-current","true");
       const marker=el("td",undefined,"record-marker");
       marker.setAttribute("aria-hidden","true");
@@ -1513,7 +1516,7 @@ const palette={
   blue:{dark:"#83aaff",light:"#2559b0"},
   violet:{dark:"#c4a1ff",light:"#7443b1"}
 };
-const preferences={theme:"system",language:"en",save:"green",loss:"red",wrTolerance:.2,internetAccess:false};
+const preferences={theme:"system",language:"en",save:"green",loss:"red",wrTolerance:.5,internetAccess:false};
 const preferenceKey="speedgraph.preferences";
 try{
   const saved=JSON.parse(localStorage.getItem(preferenceKey)||"{}")||{};

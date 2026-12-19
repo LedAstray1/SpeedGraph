@@ -182,12 +182,12 @@ main .panel,main .metrics{border-color:transparent}
 .record-table{border-collapse:separate;border-spacing:0 4px;text-align:left;font-size:.875rem;font-variant-numeric:tabular-nums}
 .record-table th,.record-table td{border:0;text-align:left;padding:10px 13px}
 .record-table th{font-size:var(--small);padding-top:0;padding-bottom:5px}
-.record-table td{background:var(--muted);color:var(--soft)}
-.record-table .record-time{border-radius:9px 0 0 9px;color:var(--ink);font-size:1rem;font-weight:750;letter-spacing:-.02em}
+.record-table td{background:var(--muted);color:var(--soft);padding-block:calc(10px + 9px * var(--record-emphasis,0));font-size:calc(.875rem + .125rem * var(--record-emphasis,0))}
+.record-table .record-time{border-radius:calc(9px + 3px * var(--record-emphasis,0)) 0 0 calc(9px + 3px * var(--record-emphasis,0));color:var(--ink);font-size:calc(1rem + .28rem * var(--record-emphasis,0));font-weight:750;letter-spacing:-.02em}
 .record-table .record-save{font-weight:700;color:var(--save-color)}
 .record-table .record-wr-match{font-weight:700;color:var(--wr-match-color)}
 .record-table .record-wr-meta{display:block;color:var(--soft);font-size:var(--small);line-height:1.2}
-.record-table td:last-child{border-radius:0 9px 9px 0}
+.record-table td:last-child{border-radius:0 calc(9px + 3px * var(--record-emphasis,0)) calc(9px + 3px * var(--record-emphasis,0)) 0}
 .record-table td:last-child,.record-table th:last-child{text-align:right}
 .record-table .record-latest td:not(.record-marker){background:color-mix(in srgb,var(--save-color) 12%,var(--muted))}
 .record-table .record-latest .record-time{color:var(--save-color)}
@@ -196,15 +196,17 @@ main .panel,main .metrics{border-color:transparent}
 .record-table tbody tr:first-child .record-marker::before{top:50%}
 .record-table tbody tr:last-child .record-marker::before{bottom:50%}
 .record-table tbody tr:only-child .record-marker::before{display:none}
-.record-dot{position:absolute;left:9.5px;top:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--soft);box-shadow:0 0 0 3px var(--surface)}
-.record-latest .record-dot{width:11px;height:11px;background:var(--save-color)}
+.record-dot{position:absolute;left:9.5px;top:50%;transform:translate(-50%,-50%);width:calc(8px + 2px * var(--record-emphasis,0));height:calc(8px + 2px * var(--record-emphasis,0));border-radius:50%;background:var(--soft);box-shadow:0 0 0 3px var(--surface)}
+.record-latest .record-dot{width:12px;height:12px;background:var(--save-color)}
 @media(max-width:640px){
   .record-table-wrap{padding:0 10px 12px}
   .record-table th,.record-table td{padding-inline:7px}
   .record-table .record-marker{width:18px;min-width:18px;padding:0}
   .record-table tbody .record-marker::before{left:6px}
   .record-dot{left:6.5px}
-  .record-table .record-time{font-size:.9rem}
+  .record-table td{font-size:calc(.875rem + .05rem * var(--record-emphasis,0));padding-block:calc(10px + 6px * var(--record-emphasis,0))}
+  .record-table .record-marker{padding:0}
+  .record-table .record-time{font-size:calc(.9rem + .18rem * var(--record-emphasis,0))}
   .record-table .record-date,.record-table .record-date-header{white-space:normal}
 }
 .history-tip{display:grid;gap:4px;text-align:center;padding:2px 4px}
@@ -362,7 +364,7 @@ main .panel,main .metrics{border-color:transparent}
   --bar-outline:var(--surface);
   left:50%;width:min(62%,44px);min-width:1px;min-height:2px;
   transform:translateX(-50%);border:0;border-radius:3px 3px 0 0;
-  background:var(--bar-tone);box-shadow:0 0 0 1px var(--bar-outline);
+  background:color-mix(in srgb,var(--bar-tone) 50%,transparent);box-shadow:inset 0 0 0 1px var(--bar-tone),0 0 0 1px var(--bar-outline);
 }
 #graph .bar-cell .bar.neg{border-radius:0 0 3px 3px}
 #graph .bar-cell .bar.is-zero{
@@ -373,7 +375,7 @@ main .panel,main .metrics{border-color:transparent}
 #graph .bar-cell .bar-value.gold-label{background:none;box-shadow:none;color:var(--gold);padding-inline:0;font-weight:650}
 #graph.is-inspecting .bar-cell.is-dim{opacity:.48}
 #graph .bar-cell.is-current .bar{
-  background:var(--bar-tone);box-shadow:0 0 0 1px var(--ink);filter:none;
+  background:color-mix(in srgb,var(--bar-tone) 50%,transparent);box-shadow:inset 0 0 0 1px var(--bar-tone),0 0 0 1px var(--ink);filter:none;
 }
 #graph .bar-cell.is-current .bar.is-zero{background:var(--bar-tone)}
 #graph .bar-cell.is-current .plot::before{
@@ -416,7 +418,7 @@ main .panel,main .metrics{border-color:transparent}
 :root[data-theme=light] .chart-tooltip .tip-head b.delta-gold{color:var(--gold-chip-ink)}
 
 
-/* Signed running average: translucent area behind opaque outlined bars, crisp line above. */
+/* Signed running average: translucent area behind outlined bars with translucent centers, crisp line above. */
 :root{--mean-trend:#b7b7b7}
 :root[data-theme=light]{--mean-trend:#626262}
 .timeloss-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px}
